@@ -146,7 +146,11 @@ function AuthPage() {
         password: parsed.data.password,
       });
       if (error || !data.session) {
-        toast.success("Account created. Please sign in.");
+        if (result.needsEmailConfirm) {
+          toast.success("Account created. Please confirm your email, then sign in.");
+        } else {
+          toast.success("Account created. Please sign in.");
+        }
         setTab("signin");
         return;
       }
