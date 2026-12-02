@@ -22,6 +22,7 @@ import {
   getRazorpayKeyId,
   verifyRazorpayPayment,
 } from "@/lib/razorpay.functions";
+import { registerUser } from "@/lib/auth.functions";
 
 type RazorpayCheckout = new (options: Record<string, unknown>) => {
   open: () => void;
