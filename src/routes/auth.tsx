@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -10,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useSession } from "@/hooks/useAuth";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
+import { registerUser } from "@/lib/auth.functions";
 import { AUTH_RETURN_KEY, authDestination } from "@/lib/subscription-flow";
 
 const title = "Sign In or Create Your Membership | PRINCE";
@@ -37,6 +39,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const { redirect } = Route.useSearch();
   const { user, loading } = useSession();
+  const registerFn = useServerFn(registerUser);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -120,37 +123,36 @@ function AuthPage() {
     }
     setBusy(true);
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email: parsed.data.email,
-        password: parsed.data.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth${redirect ? `?redirect=${encodeURIComponent(redirect)}` : ""}`,
-          data: { full_name: parsed.data.fullName, phone: parsed.data.phone },
+      const result = await registerFn({
+        data: {
+          email: parsed.data.email,
+          password: parsed.data.password,
+          fullName: parsed.data.fullName,
+          phone: parsed.data.phone,
         },
       });
-      if (error) {
-        toast.error(
-          error.message.toLowerCase().includes("already registered")
-            ? "This email already has an account. Please sign in instead."
-            : error.message,
-        );
+
+      if (!result.ok) {
+        if (result.error === "already_registered") {
+          toast.error("This email already has an account. Please sign in instead.");
+          return;
+        }
+        toast.error("We could not create your account. Please try again.");
         return;
       }
-      if (data.session) {
-        toast.success("Account created. Welcome to PRINCE.");
-        goToDestination();
-        return;
-      }
-      const signedIn = await supabase.auth.signInWithPassword({
+
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: parsed.data.email,
         password: parsed.data.password,
       });
-      if (signedIn.data.session) {
-        toast.success("Account created. Welcome to PRINCE.");
-        goToDestination();
+      if (error || !data.session) {
+        toast.success("Account created. Please sign in.");
+        setTab("signin");
         return;
       }
-      toast.success("Account created. Please confirm your email, then sign in.");
+
+      toast.success("Account created. Welcome to PRINCE.");
+      goToDestination();
     } catch {
       toast.error("We could not create your account. Please try again.");
     } finally {
