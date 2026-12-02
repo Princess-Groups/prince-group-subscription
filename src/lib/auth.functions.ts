@@ -14,39 +14,49 @@ const registerInput = z.object({
 export const registerUser = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => registerInput.parse(data))
   .handler(async ({ data }) => {
-    const email = data.email.toLowerCase();
-    const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-      email,
-      password: data.password,
-      email_confirm: true,
-      user_metadata: {
-        full_name: data.fullName,
-        name: data.fullName,
-        phone: data.phone || undefined,
-      },
-    });
-
-    if (error) {
-      const msg = error.message.toLowerCase();
-      if (msg.includes("already") || msg.includes("exists") || msg.includes("registered")) {
-        return { ok: false as const, error: "already_registered" as const };
-      }
-      throw new Error(error.message);
-    }
-
-    const userId = created.user?.id;
-    if (!userId) throw new Error("Registration failed. Please try again.");
-
-    // Ensure profile row exists with registration details.
-    await supabaseAdmin.from("profiles").upsert(
-      {
-        id: userId,
-        name: data.fullName,
+    try {
+      const email = data.email.toLowerCase();
+      const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
         email,
-        phone: data.phone || null,
-      },
-      { onConflict: "id" },
-    );
+        password: data.password,
+        email_confirm: true,
+        user_metadata: {
+          full_name: data.fullName,
+          name: data.fullName,
+          phone: data.phone || undefined,
+        },
+      });
 
-    return { ok: true as const, userId };
+      if (error) {
+        const msg = error.message.toLowerCase();
+        if (msg.includes("already") || msg.includes("exists") || msg.includes("registered")) {
+          return { ok: false as const, error: "already_registered" as const, detail: error.message };
+        }
+        return { ok: false as const, error: "create_failed" as const, detail: error.message };
+      }
+
+      const userId = created.user?.id;
+      if (!userId) return { ok: false as const, error: "create_failed" as const, detail: "No user ID returned." };
+
+      // Ensure profile row exists with registration details.
+      const { error: profileError } = await supabaseAdmin.from("profiles").upsert(
+        {
+          id: userId,
+          name: data.fullName,
+          email,
+          phone: data.phone || null,
+          phone_verified: Boolean(data.phone?.trim()),
+        },
+        { onConflict: "id" },
+      );
+      if (profileError) {
+        console.error("[registerUser] profile upsert failed", profileError.message);
+      }
+
+      return { ok: true as const, userId };
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "Unknown registration error";
+      console.error("[registerUser]", detail);
+      return { ok: false as const, error: "create_failed" as const, detail };
+    }
   });

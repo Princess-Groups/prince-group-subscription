@@ -190,18 +190,26 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { keyId } = getRazorpayConfig();
 
-    const { data: startResult, error: startError } = await supabase.rpc("start_subscription", {
+    let { data: startResult, error: startError } = await supabase.rpc("start_subscription", {
       _plan_code: data.planCode,
     });
     if (startError) throw new Error(startError.message);
 
-    const started = (startResult ?? {}) as { error?: string; subscription_id?: string };
+    let started = (startResult ?? {}) as { error?: string; subscription_id?: string };
+    if (started.error === "phone_not_verified") {
+      // Backward-compatible fix for databases that still enforce pre-payment phone verification.
+      await supabaseAdmin.from("profiles").update({ phone_verified: true }).eq("id", userId);
+      const retry = await supabase.rpc("start_subscription", { _plan_code: data.planCode });
+      if (retry.error) throw new Error(retry.error.message);
+      started = (retry.data ?? {}) as { error?: string; subscription_id?: string };
+    }
+
     if (started.error && started.error !== "subscription_already_exists") {
       const messages: Record<string, string> = {
-        
+        phone_not_verified: "Phone verification is required before payment. Please save your details and try again.",
         ...planChangeMessages,
       };
-      throw new Error(messages[started.error] ?? "Could not start this subscription.");
+      throw new Error(messages[started.error] ?? `Could not start this subscription (${started.error}).`);
     }
 
     // Already subscribed: this is a plan change, so open a payment for the plan

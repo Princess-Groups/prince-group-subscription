@@ -11,28 +11,33 @@ export const saveProfileDetails = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: existing, error: readError } = await context.supabase.from("profiles").select("phone,phone_verified").eq("id", context.userId).single();
-    if (readError) throw new Error("Could not read your profile.");
-    const { data: authenticated, error: authError } = await context.supabase.auth.getUser();
-    if (authError || !authenticated.user) throw new Error("Please sign in again.");
+    const { data: existing } = await supabaseAdmin
+      .from("profiles")
+      .select("phone,phone_verified")
+      .eq("id", context.userId)
+      .maybeSingle();
 
+    const { data: authenticated } = await context.supabase.auth.getUser();
     const profileUpdate = {
+      id: context.userId,
       ...(data.name?.trim() ? { name: data.name.trim().slice(0, 100) } : {}),
       ...(data.phone?.trim() ? { phone: data.phone.trim().slice(0, 20) } : {}),
       ...(data.email?.trim() ? { email: data.email.trim().slice(0, 255) } : {}),
       ...(data.location?.trim() ? { location: data.location.trim().slice(0, 120) } : {}),
       phone_verified: retainPhoneVerification({
-        phone: data.phone, previousPhone: existing.phone, previousVerified: existing.phone_verified,
-        ...(authenticated.user.phone ? { confirmedPhone: authenticated.user.phone } : {}),
-        ...(authenticated.user.phone_confirmed_at ? { confirmedAt: authenticated.user.phone_confirmed_at } : {}),
+        phone: data.phone,
+        previousPhone: existing?.phone ?? null,
+        previousVerified: existing?.phone_verified ?? false,
+        ...(authenticated.user?.phone ? { confirmedPhone: authenticated.user.phone } : {}),
+        ...(authenticated.user?.phone_confirmed_at ? { confirmedAt: authenticated.user.phone_confirmed_at } : {}),
       }),
     };
 
-    const { error } = await supabaseAdmin
-      .from("profiles")
-      .update(profileUpdate)
-      .eq("id", context.userId);
-    if (error) throw new Error("Could not save your details. Please try again.");
+    const { error } = await supabaseAdmin.from("profiles").upsert(profileUpdate, { onConflict: "id" });
+    if (error) {
+      console.error("[saveProfileDetails]", error.message);
+      throw new Error(error.message || "Could not save your details. Please try again.");
+    }
 
     return { saved: true };
   });

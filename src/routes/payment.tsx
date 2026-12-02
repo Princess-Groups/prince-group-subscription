@@ -152,7 +152,7 @@ function PaymentPage() {
           throw new Error(
             regResult.error === "already_registered"
               ? "This username is taken. Choose another or sign in."
-              : "We could not create your account. Please try again.",
+              : regResult.detail || "We could not create your account. Please try again.",
           );
         }
         const signedIn = await supabase.auth.signInWithPassword({ email: authEmail, password: details.data.password });

@@ -137,7 +137,7 @@ function AuthPage() {
           toast.error("This email already has an account. Please sign in instead.");
           return;
         }
-        toast.error("We could not create your account. Please try again.");
+        toast.error(result.detail || "We could not create your account. Please try again.");
         return;
       }
 
