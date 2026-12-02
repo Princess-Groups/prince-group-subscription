@@ -11,14 +11,22 @@ export const saveProfileDetails = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: existing } = await supabaseAdmin
+
+    let existing: { phone: string | null; phone_verified: boolean | null } | null = null;
+    const existingRes = await supabaseAdmin
       .from("profiles")
       .select("phone,phone_verified")
       .eq("id", context.userId)
       .maybeSingle();
+    if (existingRes.error && /phone_verified|column/i.test(existingRes.error.message)) {
+      const fallbackRes = await supabaseAdmin.from("profiles").select("phone").eq("id", context.userId).maybeSingle();
+      existing = fallbackRes.data ? { phone: fallbackRes.data.phone, phone_verified: false } : null;
+    } else {
+      existing = (existingRes.data as { phone: string | null; phone_verified: boolean | null } | null) ?? null;
+    }
 
     const { data: authenticated } = await context.supabase.auth.getUser();
-    const profileUpdate = {
+    const profileUpdate: Record<string, unknown> = {
       id: context.userId,
       ...(data.name?.trim() ? { name: data.name.trim().slice(0, 100) } : {}),
       ...(data.phone?.trim() ? { phone: data.phone.trim().slice(0, 20) } : {}),
@@ -33,7 +41,11 @@ export const saveProfileDetails = createServerFn({ method: "POST" })
       }),
     };
 
-    const { error } = await supabaseAdmin.from("profiles").upsert(profileUpdate, { onConflict: "id" });
+    let { error } = await supabaseAdmin.from("profiles").upsert(profileUpdate, { onConflict: "id" });
+    if (error && /phone_verified|column/i.test(error.message)) {
+      const { phone_verified: _ignored, ...fallback } = profileUpdate;
+      ({ error } = await supabaseAdmin.from("profiles").upsert(fallback, { onConflict: "id" }));
+    }
     if (error) {
       console.error("[saveProfileDetails]", error.message);
       throw new Error(error.message || "Could not save your details. Please try again.");
