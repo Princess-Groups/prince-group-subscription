@@ -119,6 +119,7 @@ function PaymentPage() {
   const createOrderFn = useServerFn(createRazorpayOrder);
   const verifyPaymentFn = useServerFn(verifyRazorpayPayment);
   const keyIdFn = useServerFn(getRazorpayKeyId);
+  const registerFn = useServerFn(registerUser);
 
   const razorpayStatus = useQuery({
     queryKey: ["razorpay-config"],
@@ -138,22 +139,23 @@ function PaymentPage() {
 
       if (!user) {
         const authEmail = loginEmail(details.data.username);
-        const { data, error } = await supabase.auth.signUp({
-          email: authEmail,
-          password: details.data.password,
-          options: { data: { full_name: details.data.name, phone: details.data.phone, username: details.data.username.toLowerCase() } },
+        const regResult = await registerFn({
+          data: {
+            email: authEmail,
+            password: details.data.password,
+            fullName: details.data.name,
+            phone: details.data.phone,
+          },
         });
-        if (error) {
+        if (!regResult.ok) {
           throw new Error(
-            error.message.toLowerCase().includes("already registered")
+            regResult.error === "already_registered"
               ? "This username is taken. Choose another or sign in."
-              : error.message,
+              : "We could not create your account. Please try again.",
           );
         }
-        if (!data.session) {
-          const signedIn = await supabase.auth.signInWithPassword({ email: authEmail, password: details.data.password });
-          if (!signedIn.data.session) throw new Error("Registration done, but sign-in failed. Please sign in.");
-        }
+        const signedIn = await supabase.auth.signInWithPassword({ email: authEmail, password: details.data.password });
+        if (!signedIn.data.session) throw new Error("Registration done, but sign-in failed. Please sign in.");
       }
 
       await saveDetailsFn({
