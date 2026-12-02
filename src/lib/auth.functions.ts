@@ -1,8 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
-
 const registerInput = z.object({
   email: z.string().trim().email().max(255),
   password: z.string().min(6).max(72),
