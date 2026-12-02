@@ -28,14 +28,105 @@ export type SlotCount = {
   remaining: number | null;
 };
 
+const FALLBACK_PLANS: Plan[] = [
+  {
+    id: "fallback-starter",
+    code: "starter",
+    name: "Starter",
+    tagline: "Begin your premium access",
+    daily_display: 1,
+    price: 30,
+    billing_period: "monthly",
+    discount_percentage: 25,
+    lead_limit: 10,
+    weekly_attempt_limit: 1,
+    leads_per_attempt: 10,
+    slot_limit: null,
+    bank_executive_eligible: false,
+    highlight: false,
+    benefits: [
+      "Flat 25% discount across eligible services",
+      "Access to selected subscription benefits",
+      "Up to 10 lead allocations per month",
+      "Member dashboard",
+      "Subscription management",
+      "Access to eligible opportunities",
+      "Member-only offers",
+    ],
+    sort_order: 1,
+  },
+  {
+    id: "fallback-business",
+    code: "business",
+    name: "Business",
+    tagline: "Scale with data & leads",
+    daily_display: 10,
+    price: 300,
+    billing_period: "monthly",
+    discount_percentage: 50,
+    lead_limit: 500,
+    weekly_attempt_limit: 1,
+    leads_per_attempt: 25,
+    slot_limit: 500,
+    bank_executive_eligible: true,
+    highlight: false,
+    benefits: [
+      "Flat 50% discount on eligible services",
+      "500 available lead/data slots",
+      "Access to eligible loan profiles",
+      "Access to business contacts",
+      "Access to selected B2B opportunities",
+      "Direct contact/action options where permitted",
+      "Member dashboard",
+      "Advance-month access option",
+    ],
+    sort_order: 2,
+  },
+  {
+    id: "fallback-premium",
+    code: "premium",
+    name: "Premium",
+    tagline: "Maximum access & priority",
+    daily_display: 100,
+    price: 3000,
+    billing_period: "monthly",
+    discount_percentage: 75,
+    lead_limit: 2000,
+    weekly_attempt_limit: 2,
+    leads_per_attempt: 50,
+    slot_limit: 100,
+    bank_executive_eligible: true,
+    highlight: true,
+    benefits: [
+      "Flat 75% discount on eligible services",
+      "Premium loan profiles",
+      "Premium business opportunities",
+      "Higher-priority lead access",
+      "Direct lead access where permitted",
+      "Premium member dashboard",
+      "Advanced lead management",
+      "Premium resources",
+    ],
+    sort_order: 3,
+  },
+];
+
 export function usePlans() {
   return useQuery({
     queryKey: ["plans"],
     refetchInterval: 15_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("plans").select("*").eq("active", true).order("sort_order");
-      if (error) throw error;
-      return (data ?? []) as unknown as Plan[];
+      try {
+        const { data, error } = await supabase
+          .from("plans")
+          .select("*")
+          .eq("active", true)
+          .order("sort_order");
+        if (error) throw error;
+        return data && data.length > 0 ? (data as unknown as Plan[]) : FALLBACK_PLANS;
+      } catch {
+        return FALLBACK_PLANS;
+      }
     },
   });
 }
