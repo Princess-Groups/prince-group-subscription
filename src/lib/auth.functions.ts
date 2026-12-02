@@ -39,16 +39,18 @@ export const registerUser = createServerFn({ method: "POST" })
       if (!userId) return { ok: false as const, error: "create_failed" as const, detail: "No user ID returned." };
 
       // Ensure profile row exists with registration details.
-      const { error: profileError } = await supabaseAdmin.from("profiles").upsert(
-        {
-          id: userId,
-          name: data.fullName,
-          email,
-          phone: data.phone || null,
-          phone_verified: Boolean(data.phone?.trim()),
-        },
-        { onConflict: "id" },
-      );
+      const profilePayload = {
+        id: userId,
+        name: data.fullName,
+        email,
+        phone: data.phone || null,
+        phone_verified: Boolean(data.phone?.trim()),
+      };
+      let { error: profileError } = await supabaseAdmin.from("profiles").upsert(profilePayload, { onConflict: "id" });
+      if (profileError && /phone_verified|column/i.test(profileError.message)) {
+        const { phone_verified: _ignored, ...fallback } = profilePayload;
+        ({ error: profileError } = await supabaseAdmin.from("profiles").upsert(fallback, { onConflict: "id" }));
+      }
       if (profileError) {
         console.error("[registerUser] profile upsert failed", profileError.message);
       }
