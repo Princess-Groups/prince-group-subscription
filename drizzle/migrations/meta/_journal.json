@@ -162,6 +162,13 @@
       "when": 1795709357196,
       "tag": "0022_remove_mobile_verification_requirement",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797072465850,
+      "tag": "0023_add_profile_username",
+      "breakpoints": true
     }
   ]
 }

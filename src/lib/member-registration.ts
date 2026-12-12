@@ -13,6 +13,16 @@ export function loginEmail(identifier: string): string {
   return `${normalizeUsername(value)}@${USERNAME_EMAIL_DOMAIN}`;
 }
 
+export function isSyntheticEmail(email: string): boolean {
+  return email.trim().toLowerCase().endsWith(`@${USERNAME_EMAIL_DOMAIN}`);
+}
+
+/** A member's real email is their sign-in email; without one, the username-derived address is used. */
+export function accountEmail(username: string, email?: string | null): string {
+  const real = (email ?? "").trim().toLowerCase();
+  return real && !isSyntheticEmail(real) ? real : loginEmail(username);
+}
+
 export const registrationSchema = z.object({
   name: z.string().trim().min(2, "Please enter your name.").max(100),
   phone: z.string().trim().regex(/^[0-9+\s-]{10,15}$/, "Please enter a valid contact number."),

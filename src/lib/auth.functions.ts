@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { isSyntheticEmail, loginEmail, normalizeUsername } from "@/lib/member-registration";
 import publicConnection from "@/lib/public-connection.json";
 
 const registerInput = z.object({
@@ -9,7 +10,39 @@ const registerInput = z.object({
   password: z.string().min(6).max(72),
   fullName: z.string().trim().min(2).max(100),
   phone: z.string().trim().max(20).optional().or(z.literal("")),
+  username: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9._-]{3,30}$/)
+    .optional(),
 });
+
+const authOptions = { auth: { persistSession: false, autoRefreshToken: false } } as const;
+
+function adminClient() {
+  const serviceKey = getServiceKey();
+  return serviceKey ? createClient(getSupabaseUrl(), serviceKey, authOptions) : null;
+}
+
+/** Sign-in emails that may belong to what the member typed (a username or an email). Server-only. */
+async function accountEmailsFor(identifier: string): Promise<string[]> {
+  const value = identifier.trim();
+  const isEmail = value.includes("@");
+  const emails = new Set<string>([loginEmail(value)]);
+  const admin = adminClient();
+  if (admin) {
+    const query = admin.from("profiles").select("id").limit(3);
+    const { data: rows, error } = isEmail
+      ? await query.in("email", [value, value.toLowerCase()])
+      : await query.eq("username", normalizeUsername(value));
+    if (error) console.error("[accountEmailsFor]", error.message);
+    for (const row of (rows ?? []) as { id: string }[]) {
+      const { data: found } = await admin.auth.admin.getUserById(row.id);
+      if (found.user?.email) emails.add(found.user.email.toLowerCase());
+    }
+  }
+  return [...emails];
+}
 
 function env(name: string) {
   const v = process.env[name];
@@ -30,7 +63,7 @@ function getPublishableKey() {
 
 async function upsertProfile(userId: string, data: z.infer<typeof registerInput>, email: string) {
   const serviceKey = getServiceKey();
-  if (!serviceKey) return;
+  if (!serviceKey) return null;
   const admin = createClient(getSupabaseUrl(), serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -40,6 +73,7 @@ async function upsertProfile(userId: string, data: z.infer<typeof registerInput>
     email,
     phone: data.phone || null,
     phone_verified: Boolean(data.phone?.trim()),
+    ...(data.username ? { username: normalizeUsername(data.username) } : {}),
   };
   let { error } = await admin.from("profiles").upsert(profilePayload, { onConflict: "id" });
   if (error && /phone_verified|column/i.test(error.message)) {
@@ -47,6 +81,7 @@ async function upsertProfile(userId: string, data: z.infer<typeof registerInput>
     ({ error } = await admin.from("profiles").upsert(fallback, { onConflict: "id" }));
   }
   if (error) console.error("[registerUser] profile upsert failed", error.message);
+  return error;
 }
 
 /** Simple registration: creates user, stores profile details, and allows immediate login. */
@@ -58,12 +93,22 @@ export const registerUser = createServerFn({ method: "POST" })
     const serviceKey = getServiceKey();
     const publishableKey = getPublishableKey();
 
+    const usernameTaken = { ok: false as const, error: "username_taken" as const, detail: "This username is taken." };
+
     // Preferred path: admin create user (confirmed, no email-rate-limit signup).
     if (serviceKey) {
       try {
         const admin = createClient(url, serviceKey, {
           auth: { persistSession: false, autoRefreshToken: false },
         });
+        if (data.username) {
+          const { data: holder } = await admin
+            .from("profiles")
+            .select("id")
+            .eq("username", normalizeUsername(data.username))
+            .maybeSingle();
+          if (holder) return usernameTaken;
+        }
         const { data: created, error } = await admin.auth.admin.createUser({
           email,
           password: data.password,
@@ -75,7 +120,12 @@ export const registerUser = createServerFn({ method: "POST" })
           },
         });
         if (!error && created.user?.id) {
-          await upsertProfile(created.user.id, data, email);
+          const profileError = await upsertProfile(created.user.id, data, email);
+          if (profileError?.code === "23505" && data.username) {
+            // Lost a race for the username: remove the half-made account so the name stays unique.
+            await admin.auth.admin.deleteUser(created.user.id);
+            return usernameTaken;
+          }
           return { ok: true as const, userId: created.user.id };
         }
 
@@ -129,4 +179,56 @@ export const registerUser = createServerFn({ method: "POST" })
       console.error("[registerUser]", detail);
       return { ok: false as const, error: "create_failed" as const, detail };
     }
+  });
+
+/**
+ * Signs a member in with a username or an email. Used when the direct sign-in fails,
+ * because a username maps to an account email only the server may look up.
+ */
+export const signInWithIdentifier = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({ identifier: z.string().trim().min(3).max(255), password: z.string().min(1).max(72) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const client = createClient(getSupabaseUrl(), getPublishableKey(), authOptions);
+    for (const email of await accountEmailsFor(data.identifier)) {
+      const { data: signed } = await client.auth.signInWithPassword({ email, password: data.password });
+      if (signed.session) {
+        return {
+          ok: true as const,
+          accessToken: signed.session.access_token,
+          refreshToken: signed.session.refresh_token,
+        };
+      }
+    }
+    return { ok: false as const };
+  });
+
+/** Emails a password reset link. Always answers the same way so it never reveals who has an account. */
+export const requestPasswordReset = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => z.object({ identifier: z.string().trim().min(3).max(255) }).parse(data))
+  .handler(async ({ data }) => {
+    const { getRequestHeader } = await import("@tanstack/react-start/server");
+    let origin = "";
+    try {
+      const source = getRequestHeader("origin") || getRequestHeader("referer") || "";
+      const parsed = new URL(source);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") origin = parsed.origin;
+    } catch {
+      origin = "";
+    }
+
+    const client = createClient(getSupabaseUrl(), getPublishableKey(), authOptions);
+    for (const email of await accountEmailsFor(data.identifier)) {
+      if (isSyntheticEmail(email)) continue;
+      const { error } = await client.auth.resetPasswordForEmail(
+        email,
+        origin ? { redirectTo: `${origin}/reset-password` } : {},
+      );
+      if (error) {
+        console.error("[requestPasswordReset]", error.message);
+        if (/rate limit|security purposes/i.test(error.message)) return { ok: false as const, error: "rate_limited" as const };
+      }
+    }
+    return { ok: true as const };
   });

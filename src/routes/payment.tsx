@@ -146,20 +146,25 @@ function PaymentPage() {
       if (!details.success) throw new Error(details.error.issues[0]?.message ?? "Please check your details.");
 
       if (!user) {
-        const authEmail = loginEmail(details.data.username);
+        const authEmail = accountEmail(details.data.username, details.data.email);
         const regResult = await registerFn({
           data: {
             email: authEmail,
             password: details.data.password,
             fullName: details.data.name,
             phone: details.data.phone,
+            username: details.data.username,
           },
         });
         if (!regResult.ok) {
           throw new Error(
-            regResult.error === "already_registered"
+            regResult.error === "username_taken"
               ? "This username is taken. Choose another or sign in."
-              : regResult.detail || "We could not create your account. Please try again.",
+              : regResult.error === "already_registered"
+                ? isSyntheticEmail(authEmail)
+                  ? "This username is taken. Choose another or sign in."
+                  : "This email already has an account. Please sign in, or use Forgot password."
+                : regResult.detail || "We could not create your account. Please try again.",
           );
         }
         const signedIn = await supabase.auth.signInWithPassword({ email: authEmail, password: details.data.password });
@@ -340,20 +345,20 @@ function PaymentPage() {
 
                     <div className="grid gap-5 sm:grid-cols-2">
                       <Field label="Name" required>
-                        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder="Your full name" />
+                        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required name="name" autoComplete="name" placeholder="Your full name" />
                       </Field>
                       <Field label="Contact Number" required>
-                        <Input value={mobile} onChange={(e) => setMobile(e.target.value)} maxLength={15} required inputMode="tel" placeholder="10-digit mobile number" />
+                        <Input value={mobile} onChange={(e) => setMobile(e.target.value)} maxLength={15} required name="tel" autoComplete="tel" inputMode="tel" placeholder="10-digit mobile number" />
                       </Field>
                     </div>
 
                     {!user ? (
                       <div className="grid gap-5 sm:grid-cols-2">
                         <Field label="Username" required>
-                          <Input value={username} onChange={(e) => setUsername(e.target.value)} maxLength={30} required autoComplete="username" placeholder="Choose a username" />
+                          <Input value={username} onChange={(e) => setUsername(e.target.value)} maxLength={30} required name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Choose a username" />
                         </Field>
                         <Field label="Password" required>
-                          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={72} required autoComplete="new-password" placeholder="Min. 6 characters" />
+                          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={72} required name="password" autoComplete="new-password" placeholder="Min. 6 characters" />
                         </Field>
                       </div>
                     ) : null}
@@ -363,7 +368,7 @@ function PaymentPage() {
                         <Input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={120} placeholder="City / District" />
                       </Field>
                       <Field label="Email ID (optional)">
-                        <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} placeholder="you@example.com" />
+                        <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} name="email" autoComplete="email" placeholder="you@example.com" />
                       </Field>
                     </div>
 
