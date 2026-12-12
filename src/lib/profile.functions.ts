@@ -26,7 +26,7 @@ export const saveProfileDetails = createServerFn({ method: "POST" })
     }
 
     const { data: authenticated } = await context.supabase.auth.getUser();
-    const profileUpdate: Record<string, unknown> = {
+    const profileUpdate = {
       id: context.userId,
       ...(data.name?.trim() ? { name: data.name.trim().slice(0, 100) } : {}),
       ...(data.phone?.trim() ? { phone: data.phone.trim().slice(0, 20) } : {}),

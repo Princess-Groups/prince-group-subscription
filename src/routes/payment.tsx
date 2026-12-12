@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { BadgeCheck, Building2, CreditCard, ShieldCheck, UserCheck } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -89,14 +89,21 @@ function PaymentPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [paid, setPaid] = useState(false);
+  const paymentSummaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSelectedPlan(subscriptionCode(planParam) ?? "");
   }, [planParam]);
 
-  function choosePlan(code: string) {
+  async function choosePlan(code: string) {
     setSelectedPlan(code);
-    void navigate({ to: "/payment", search: { plan: code }, replace: true, resetScroll: false });
+    await navigate({ to: "/payment", search: { plan: code }, replace: true, resetScroll: false });
+    requestAnimationFrame(() => {
+      paymentSummaryRef.current?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        block: "start",
+      });
+    });
   }
 
   useEffect(() => {
@@ -266,7 +273,7 @@ function PaymentPage() {
                         aria-pressed={selectedPlan === p.code}
                         aria-label={`Select ₹${p.daily_display} ${p.name} plan`}
                         className="h-auto justify-between whitespace-normal rounded-2xl px-5 py-4 text-left"
-                        onClick={() => choosePlan(p.code)}
+                        onClick={() => void choosePlan(p.code)}
                       >
                         <span className="font-display text-lg font-bold">
                           {inr(p.daily_display)}/day
@@ -277,7 +284,7 @@ function PaymentPage() {
                   </div>
                 </div>
 
-                <div className="rounded-3xl bg-gradient-olive p-7 text-cream shadow-lift">
+                <div ref={paymentSummaryRef} aria-label="Payment summary" className="scroll-mt-28 rounded-3xl bg-gradient-olive p-7 text-cream shadow-lift">
                   <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">
                     You are paying for
                   </p>

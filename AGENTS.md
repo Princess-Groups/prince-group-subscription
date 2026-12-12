@@ -21,3 +21,4 @@
 - Apply date-valid subscription checks and transactional monthly credits to both automatic and manual lead assignments; this prevents alternate allocation paths from bypassing plan quotas.
 - Activate captured payments and their monthly subscriptions through a server-only atomic database function after provider order, currency and stored-amount checks; this prevents authorization-only access and partial activation.
 - Saving customer details preserves phone verification only for the unchanged verified number or an Auth-confirmed matching phone; typed phone numbers are not verification evidence.
+- Payment plan clicks update validated route search before scrolling to the summary; checkout remains a separate manual form submission.
