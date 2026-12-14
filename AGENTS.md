@@ -22,3 +22,6 @@
 - Activate captured payments and their monthly subscriptions through a server-only atomic database function after provider order, currency and stored-amount checks; this prevents authorization-only access and partial activation.
 - Saving customer details preserves phone verification only for the unchanged verified number or an Auth-confirmed matching phone; typed phone numbers are not verification evidence.
 - Payment plan clicks update validated route search before scrolling to the summary; checkout remains a separate manual form submission.
+- Resolve username aliases only on the server and return a session only after password authentication; this avoids exposing account emails through public profile lookup.
+- Password recovery uses a public recovery page and same-site allowlisted reset links, never a generic signed-in session; this prevents ordinary login from being treated as password recovery.
+- Give authentication forms stable named username, email and password fields with standard autocomplete tokens; browser password managers own credential storage and prompting.

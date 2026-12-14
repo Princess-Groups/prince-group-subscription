@@ -16,3 +16,8 @@
 - [x] Repair recurring hosted missing-public-settings error: public-only build fallback, refreshed Cloud bindings, six passing regression tests, seventeen public pages loaded without runtime errors; hosted update requires publishing.
 - [x] Remove branch pages, sections, navigation, copy and unused assets website-wide; 69 desktop/tablet/mobile page checks passed, no branch references remain in src/public, and the deleted page returns 404. Signed-in-only content remains unverified without a selected account.
 - [x] Verify all three payment plan clicks update the amount and scroll to the summary without opening checkout; 12 desktop/mobile checks and eight related regressions passed.
+
+- [x] Repair username/email sign-in and password-manager form semantics; real registration and repeat email/username login reach the dashboard.
+- [x] Add email password reset request and recovery page with secure session checks; same-site redirects and invalid-link denial tested.
+- [x] Verify registration, repeat login, reset request error handling and desktop/mobile states without making a payment; 20 rule/regression tests pass.
+- [ ] Verify reset email inbox delivery and follow a real emailed recovery link; blocked by lack of access to a member inbox. Browser password-manager save prompts require the user's Chrome profile.

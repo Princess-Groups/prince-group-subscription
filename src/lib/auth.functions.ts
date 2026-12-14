@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { isSyntheticEmail, loginEmail, normalizeUsername } from "@/lib/member-registration";
 import publicConnection from "@/lib/public-connection.json";
+import { passwordResetDestination } from "@/lib/password-recovery";
 
 const registerInput = z.object({
   email: z.string().trim().email().max(255),
@@ -19,9 +20,23 @@ const registerInput = z.object({
 
 const authOptions = { auth: { persistSession: false, autoRefreshToken: false } } as const;
 
-function adminClient() {
-  const serviceKey = getServiceKey();
-  return serviceKey ? createClient(getSupabaseUrl(), serviceKey, authOptions) : null;
+async function adminClient() {
+  if (!getServiceKey()) return null;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
+}
+
+function publicAuthClient() {
+  const key = getPublishableKey();
+  return createClient(getSupabaseUrl(), key, {
+    ...authOptions,
+    global: { fetch: (input, init) => {
+      const headers = new Headers(init?.headers);
+      if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+      headers.set("apikey", key);
+      return fetch(input, { ...init, headers });
+    } },
+  });
 }
 
 /** Sign-in emails that may belong to what the member typed (a username or an email). Server-only. */
@@ -29,7 +44,7 @@ async function accountEmailsFor(identifier: string): Promise<string[]> {
   const value = identifier.trim();
   const isEmail = value.includes("@");
   const emails = new Set<string>([loginEmail(value)]);
-  const admin = adminClient();
+  const admin = await adminClient();
   if (admin) {
     const query = admin.from("profiles").select("id").limit(3);
     const { data: rows, error } = isEmail
@@ -64,15 +79,14 @@ function getPublishableKey() {
 async function upsertProfile(userId: string, data: z.infer<typeof registerInput>, email: string) {
   const serviceKey = getServiceKey();
   if (!serviceKey) return null;
-  const admin = createClient(getSupabaseUrl(), serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const admin = await adminClient();
+  if (!admin) return null;
   const profilePayload = {
     id: userId,
     name: data.fullName,
     email,
     phone: data.phone || null,
-    phone_verified: Boolean(data.phone?.trim()),
+    phone_verified: false,
     ...(data.username ? { username: normalizeUsername(data.username) } : {}),
   };
   let { error } = await admin.from("profiles").upsert(profilePayload, { onConflict: "id" });
@@ -89,18 +103,15 @@ export const registerUser = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => registerInput.parse(data))
   .handler(async ({ data }) => {
     const email = data.email.toLowerCase();
-    const url = getSupabaseUrl();
     const serviceKey = getServiceKey();
-    const publishableKey = getPublishableKey();
 
     const usernameTaken = { ok: false as const, error: "username_taken" as const, detail: "This username is taken." };
 
     // Preferred path: admin create user (confirmed, no email-rate-limit signup).
     if (serviceKey) {
       try {
-        const admin = createClient(url, serviceKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
+        const admin = await adminClient();
+        if (!admin) throw new Error("Account registration is not available.");
         if (data.username) {
           const { data: holder } = await admin
             .from("profiles")
@@ -145,9 +156,7 @@ export const registerUser = createServerFn({ method: "POST" })
 
     // Fallback path: regular signUp through publishable key.
     try {
-      const client = createClient(url, publishableKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
+      const client = publicAuthClient();
       const { data: signed, error } = await client.auth.signUp({
         email,
         password: data.password,
@@ -190,7 +199,7 @@ export const signInWithIdentifier = createServerFn({ method: "POST" })
     z.object({ identifier: z.string().trim().min(3).max(255), password: z.string().min(1).max(72) }).parse(data),
   )
   .handler(async ({ data }) => {
-    const client = createClient(getSupabaseUrl(), getPublishableKey(), authOptions);
+    const client = publicAuthClient();
     for (const email of await accountEmailsFor(data.identifier)) {
       const { data: signed } = await client.auth.signInWithPassword({ email, password: data.password });
       if (signed.session) {
@@ -209,25 +218,18 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ identifier: z.string().trim().min(3).max(255) }).parse(data))
   .handler(async ({ data }) => {
     const { getRequestHeader } = await import("@tanstack/react-start/server");
-    let origin = "";
-    try {
-      const source = getRequestHeader("origin") || getRequestHeader("referer") || "";
-      const parsed = new URL(source);
-      if (parsed.protocol === "https:" || parsed.protocol === "http:") origin = parsed.origin;
-    } catch {
-      origin = "";
-    }
-
-    const client = createClient(getSupabaseUrl(), getPublishableKey(), authOptions);
+    const redirectTo = passwordResetDestination(getRequestHeader("origin") || getRequestHeader("referer") || "");
+    const client = publicAuthClient();
     for (const email of await accountEmailsFor(data.identifier)) {
       if (isSyntheticEmail(email)) continue;
       const { error } = await client.auth.resetPasswordForEmail(
         email,
-        origin ? { redirectTo: `${origin}/reset-password` } : {},
+        { redirectTo },
       );
       if (error) {
         console.error("[requestPasswordReset]", error.message);
         if (/rate limit|security purposes/i.test(error.message)) return { ok: false as const, error: "rate_limited" as const };
+        return { ok: false as const, error: "send_failed" as const };
       }
     }
     return { ok: true as const };

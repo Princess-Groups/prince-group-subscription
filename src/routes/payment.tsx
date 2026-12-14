@@ -15,7 +15,7 @@ import { usePlans } from "@/hooks/usePlatform";
 import { inr } from "@/lib/format";
 import { checkoutReturnPath, subscriptionCode } from "@/lib/subscription-flow";
 import { saveProfileDetails } from "@/lib/profile.functions";
-import { loginEmail, registrationSchema } from "@/lib/member-registration";
+import { accountEmail, isSyntheticEmail, registrationSchema } from "@/lib/member-registration";
 import { supabase } from "@/integrations/supabase/client";
 import {
   createRazorpayOrder,
