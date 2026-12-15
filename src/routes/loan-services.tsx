@@ -74,7 +74,7 @@ const BENEFITS = [
   {
     icon: Gift,
     title: "Services & Offers",
-    body: "Unlock member-only pricing and exclusive service discounts as part of your subscription.",
+    body: "See every service with one clear Offer Price, with loan assistance services FREE.",
   },
   {
     icon: Lightbulb,

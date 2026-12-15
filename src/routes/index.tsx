@@ -14,7 +14,7 @@ import {
 
 const title = "PRINCE GROUP — Premium Data Access, Offers & Services in Kanyakumari";
 const description =
-  "Subscribe to unlock 1,00,000+ loan candidate profiles, 6,00,000+ Kanyakumari business contacts, exclusive service discounts and live slot availability.";
+  "Subscribe to unlock 1,00,000+ loan candidate profiles, 6,00,000+ Kanyakumari business contacts, clear service Offer Prices and live slot availability.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
