@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { offerPrice, shortDate } from "@/lib/format";
+import { applyOfferPrices } from "@/lib/service-offer-prices";
 
 type Catalog = {
   active: boolean;
@@ -30,7 +31,7 @@ export function MemberCatalog() {
       if (error) throw error;
       const result = data as unknown as Catalog & { error?: string };
       if (result.error) throw new Error("Sign in to access your member catalog.");
-      return result;
+      return { ...result, services: applyOfferPrices(result.services ?? []) };
     },
   });
   const services = useMemo(() => {

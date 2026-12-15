@@ -1,3 +1,4 @@
+import { applyOfferPrices } from "@/lib/service-offer-prices";
 import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -163,7 +164,7 @@ export function useServices() {
     queryFn: async () => {
       const { data, error } = await supabase.from("services").select("*").eq("active", true).order("sort_order");
       if (error) throw error;
-      return data ?? [];
+      return applyOfferPrices(data ?? []);
     },
   });
 }
