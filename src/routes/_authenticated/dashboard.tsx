@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarClock, Gauge, Ticket, Wallet } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app/AppShell";
-import { LeadLaunchCountdown } from "@/components/app/LeadLaunchCountdown";
+import { LeadLaunchLock } from "@/components/app/LeadLaunchLock";
 import { MemberCatalog } from "@/components/app/MemberCatalog";
 import { AdminManagedNote } from "@/components/site/PublicPage";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +15,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLeadLaunch } from "@/hooks/useLeadLaunch";
 import { supabase } from "@/integrations/supabase/client";
 import { inr, shortDate } from "@/lib/format";
-import { LEAD_UNLOCK_LABEL } from "@/lib/lead-launch";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -42,7 +42,6 @@ type Snapshot = {
 
 const CLAIM_ERRORS: Record<string, string> = {
   no_active_subscription: "Your subscription isn't active yet — payment must be verified first.",
-  lead_unlock_locked: `Lead Unlocking goes live on ${LEAD_UNLOCK_LABEL} (IST).`,
   lead_limit_reached: "You've used this month's lead credits.",
   no_leads: "No new leads are available for you right now.",
 };
@@ -50,6 +49,7 @@ const CLAIM_ERRORS: Record<string, string> = {
 function DashboardPage() {
   const queryClient = useQueryClient();
   const launch = useLeadLaunch();
+  const [lockOpen, setLockOpen] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ["my-dashboard"],
     refetchInterval: 15_000,
@@ -68,6 +68,10 @@ function DashboardPage() {
     },
     onSuccess: (res) => {
       const err = res?.["error"] as string | undefined;
+      if (err === "lead_unlock_locked") {
+        setLockOpen(true);
+        return;
+      }
       if (err) {
         toast.error(CLAIM_ERRORS[err] ?? err);
         return;
@@ -91,7 +95,7 @@ function DashboardPage() {
 
   return (
     <AppShell title="Member Dashboard" subtitle="Your subscription, quota and lead activity">
-      <LeadLaunchCountdown />
+      <LeadLaunchLock launch={launch} open={lockOpen} onOpenChange={setLockOpen} />
       {isLoading ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
@@ -156,10 +160,10 @@ function DashboardPage() {
               <div className="mt-7 flex flex-wrap gap-3">
                 <Button
                   variant="hero"
-                  disabled={!launch.unlocked || claim.isPending || remaining <= 0 || !credits.data?.active}
-                  onClick={() => claim.mutate()}
+                  disabled={claim.isPending || remaining <= 0 || !credits.data?.active}
+                  onClick={() => (launch.unlocked ? claim.mutate() : setLockOpen(true))}
                 >
-                  {!launch.unlocked ? "Unlocks January 1, 2027" : remaining <= 0 ? "No lead credits remaining" : "Claim monthly leads"}
+                  {remaining <= 0 ? "No lead credits remaining" : "Claim monthly leads"}
                 </Button>
                 <Button asChild variant="outline">
                   <Link to="/leads">View my leads</Link>

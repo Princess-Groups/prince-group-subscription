@@ -26,3 +26,4 @@
 - Password recovery uses a public recovery page and same-site allowlisted reset links, never a generic signed-in session; this prevents ordinary login from being treated as password recovery.
 - Give authentication forms stable named username, email and password fields with standard autocomplete tokens; browser password managers own credential storage and prompting.
 - Gate member lead claim, reveal, download and lead-row reads on the database launch-time function; the countdown UI reads server time and is display-only, so client clocks and direct API calls cannot open access early.
+- Serve the lead launch instant only from the database status function to active subscribers and admins, and render the countdown only inside the unlock-attempt lock dialog; never bundle the launch time or show it on other surfaces.

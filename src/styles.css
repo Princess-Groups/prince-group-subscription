@@ -899,6 +899,16 @@
 }
 
 /* New Year lead-unlock launch: final countdown number and celebration */
+.ny-year {
+  font-size: clamp(3.5rem, 15vw, 6rem);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: transparent;
+  background: linear-gradient(180deg, oklch(0.97 0.03 95), var(--accent) 60%, oklch(0.85 0.16 85));
+  background-clip: text;
+  filter: drop-shadow(0 0 28px oklch(0.8 0.2 126 / 0.45));
+}
+
 .ny-final-number {
   font-size: clamp(5rem, 22vw, 9rem);
   line-height: 1;

@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Download, Eye, Lock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app/AppShell";
-import { LeadLaunchCountdown } from "@/components/app/LeadLaunchCountdown";
+import { LeadLaunchLock } from "@/components/app/LeadLaunchLock";
 import { AdminManagedNote } from "@/components/site/PublicPage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,7 @@ type Row = {
 
 function LeadsPage() {
   const launch = useLeadLaunch();
+  const [lockOpen, setLockOpen] = useState(false);
   const [revealed, setRevealed] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [ready, setReady] = useState<Blob | null>(null);
@@ -89,8 +90,12 @@ function LeadsPage() {
       return { leadId, res: data as Record<string, unknown> };
     },
     onSuccess: ({ leadId, res }) => {
+      if (res?.["error"] === "lead_unlock_locked") {
+        setLockOpen(true);
+        return;
+      }
       if (res?.["error"]) {
-        toast.error(res["error"] === "lead_unlock_locked" ? "Lead Unlocking goes live on January 1, 2027 at 12:00 AM (IST)." : "This lead is not allocated to your account.");
+        toast.error("This lead is not allocated to your account.");
         return;
       }
       setRevealed((r) => ({ ...r, [leadId]: String(res["phone"] ?? "Not available") }));
@@ -101,10 +106,10 @@ function LeadsPage() {
 
   return (
     <AppShell title="My Leads" subtitle="Allocated leads with permanent duplicate prevention">
-      <LeadLaunchCountdown />
+      <LeadLaunchLock launch={launch} open={lockOpen} onOpenChange={setLockOpen} />
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <Button variant="outline" disabled={!launch.unlocked || !data?.length} onClick={() => { setSelected((data ?? []).slice(0, 500).map(r => r.id)); setReady(null); }}>Select latest {Math.min(data?.length ?? 0, 500)}</Button>
-        <Button variant="hero" disabled={!launch.unlocked || !selected.length || exportLeads.isPending} onClick={() => exportLeads.mutate()}><Download className="size-4" />{exportLeads.isPending ? 'Preparing…' : `Prepare Excel (${selected.length})`}</Button>
+        <Button variant="outline" disabled={!data?.length} onClick={() => { setSelected((data ?? []).slice(0, 500).map(r => r.id)); setReady(null); }}>Select latest {Math.min(data?.length ?? 0, 500)}</Button>
+        <Button variant="hero" disabled={!selected.length || exportLeads.isPending} onClick={() => exportLeads.mutate()}><Download className="size-4" />{exportLeads.isPending ? 'Preparing…' : `Prepare Excel (${selected.length})`}</Button>
         {ready && <Button variant="outline" onClick={() => downloadBlob(ready, 'prince-allocated-leads.xlsx')}><Download className="size-4" />Download Excel</Button>}
       </div>
       {error && <p role="alert" className="mb-4 text-destructive">{error.message}</p>}
@@ -118,10 +123,21 @@ function LeadsPage() {
         ) : !launch.unlocked ? (
           <div className="p-12 text-center">
             <Lock className="mx-auto size-6 text-secondary" aria-hidden="true" />
-            <h2 className="mt-3 text-lg font-semibold text-primary">Lead access is locked until launch</h2>
+            <h2 className="mt-3 text-lg font-semibold text-primary">Your leads are locked</h2>
             <p className="mt-2 text-sm text-foreground/80">
-              Lead Unlocking goes live on January 1, 2027 at 12:00 AM (IST). Your leads will appear here automatically.
+              {launch.eligible
+                ? "Unlock to open the leads included in your plan."
+                : "An active subscription is required to unlock leads."}
             </p>
+            {launch.eligible ? (
+              <Button variant="hero" className="mt-5" onClick={() => setLockOpen(true)}>
+                <Lock className="size-4" aria-hidden="true" /> Unlock my leads
+              </Button>
+            ) : launch.loading ? null : (
+              <Button asChild variant="hero" className="mt-5">
+                <Link to="/payment">View plans</Link>
+              </Button>
+            )}
           </div>
         ) : (data ?? []).length === 0 ? (
           <div className="p-12 text-center">

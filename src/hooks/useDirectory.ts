@@ -86,7 +86,7 @@ function unlockMessage(code: string) {
     case "contact_not_published":
       return "This contact is pending verification by our team.";
     case "lead_unlock_locked":
-      return "Lead Unlocking goes live on January 1, 2027 at 12:00 AM (IST).";
+      return "This contact is locked right now. Open My Leads to unlock it.";
     case "not_allocated":
       return "Allocate this record to your account from the dashboard first.";
     default:

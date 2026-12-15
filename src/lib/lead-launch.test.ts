@@ -1,17 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { countdownParts, isFinalCountdown, isLeadUnlockOpen, LEAD_UNLOCK_AT_MS } from "./lead-launch";
+import { countdownParts, isFinalCountdown, isLeadUnlockOpen, unlockLabelIST } from "./lead-launch";
 
-test("lead unlocking opens at 12:00 AM IST on 1 January 2027", () => {
-  assert.equal(new Date(LEAD_UNLOCK_AT_MS).toISOString(), "2026-12-31T18:30:00.000Z");
-  assert.equal(
-    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "medium" }).format(LEAD_UNLOCK_AT_MS),
-    "01/01/2027, 00:00:00",
-  );
+// 12:00 AM IST on 1 January 2027 is 18:30 UTC on 31 December 2026.
+const LAUNCH = Date.UTC(2026, 11, 31, 18, 30, 0);
+
+test("the launch instant reads as 12:00 AM IST on 1 January 2027", () => {
+  assert.equal(unlockLabelIST(LAUNCH), "January 1, 2027 at 12:00 AM IST");
 });
 test("leads stay locked until the exact launch instant", () => {
-  assert.equal(isLeadUnlockOpen(LEAD_UNLOCK_AT_MS - 1), false);
-  assert.equal(isLeadUnlockOpen(LEAD_UNLOCK_AT_MS), true);
+  assert.equal(isLeadUnlockOpen(LAUNCH - 1, LAUNCH), false);
+  assert.equal(isLeadUnlockOpen(LAUNCH, LAUNCH), true);
 });
 test("countdown splits into days, hours, minutes and seconds", () => {
   const ms = ((2 * 24 + 3) * 3600 + 4 * 60 + 5) * 1000;

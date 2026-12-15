@@ -176,6 +176,13 @@
       "when": 1797312215666,
       "tag": "0024_new_year_lead_unlock_launch",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797320736050,
+      "tag": "0025_hide_lead_launch_details_until_paid",
+      "breakpoints": true
     }
   ]
 }

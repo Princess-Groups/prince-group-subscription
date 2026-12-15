@@ -1,6 +1,7 @@
-/** Lead Unlocking goes live on 1 January 2027, 12:00 AM IST (Asia/Kolkata, UTC+5:30). */
-export const LEAD_UNLOCK_AT_MS = Date.UTC(2026, 11, 31, 18, 30, 0);
-export const LEAD_UNLOCK_LABEL = "January 1, 2027 at 12:00 AM";
+/**
+ * Display helpers for the lead-unlock launch countdown. The launch instant itself
+ * comes from the backend and only for paid members, so it is never bundled here.
+ */
 export const FINAL_COUNTDOWN_SECONDS = 10;
 
 export type CountdownParts = { days: number; hours: number; minutes: number; seconds: number; totalSeconds: number };
@@ -17,11 +18,26 @@ export function countdownParts(remainingMs: number): CountdownParts {
   };
 }
 
-export function isLeadUnlockOpen(nowMs: number, unlockAtMs: number = LEAD_UNLOCK_AT_MS): boolean {
+export function isLeadUnlockOpen(nowMs: number, unlockAtMs: number): boolean {
   return nowMs >= unlockAtMs;
 }
 
 /** The big 10…0 countdown shows only during the last ten seconds before launch. */
 export function isFinalCountdown(remainingMs: number): boolean {
   return remainingMs > 0 && remainingMs <= FINAL_COUNTDOWN_SECONDS * 1000;
+}
+
+/** Launch instant written in Indian Standard Time, e.g. "January 1, 2027 at 12:00 AM IST". */
+export function unlockLabelIST(unlockAtMs: number): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).formatToParts(unlockAtMs);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("month")} ${get("day")}, ${get("year")} at ${get("hour")}:${get("minute")} ${get("dayPeriod").toUpperCase()} IST`;
 }

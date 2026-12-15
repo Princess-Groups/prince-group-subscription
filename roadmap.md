@@ -21,4 +21,4 @@
 - [x] Add email password reset request and recovery page with secure session checks; same-site redirects and invalid-link denial tested.
 - [x] Verify registration, repeat login, reset request error handling and desktop/mobile states without making a payment; 20 rule/regression tests pass.
 - [ ] Verify reset email inbox delivery and follow a real emailed recovery link; blocked by lack of access to a member inbox. Browser password-manager save prompts require the user's Chrome profile.
-- [ ] New Year launch: lock lead unlocking in the database until 1 Jan 2027 00:00 IST, dashboard countdown with final 10 seconds and celebration; verify lock, countdown and unlock transition.
+- [x] New Year launch: leads locked in the database until 1 Jan 2027 00:00 IST; countdown lock screen opens only when a paid member tries to unlock leads, and launch time is served only to paid members. Unpaid, paid (simulated), mobile and launch-moment checks passed; a real paid account was not used.
