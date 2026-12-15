@@ -70,3 +70,9 @@ export function phoneDisplay(raw: string) {
   const d = raw.replace(/\D/g, "");
   return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : raw;
 }
+
+/** Service price as shown everywhere: a rupee amount, or "FREE" for ₹0 services. */
+export function offerPrice(value: number | string | null | undefined) {
+  const n = Number(value ?? 0);
+  return n > 0 ? inr(n) : "FREE";
+}

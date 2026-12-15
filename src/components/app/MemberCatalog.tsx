@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
-import { inr, shortDate } from "@/lib/format";
+import { offerPrice, shortDate } from "@/lib/format";
 
 type Catalog = {
   active: boolean;
@@ -69,11 +69,11 @@ export function MemberCatalog() {
         <Input className="mt-5 max-w-md" aria-label="Search member services" placeholder="Search services or categories" value={search} onChange={(event) => setSearch(event.target.value)} />
         <div className="mt-5 overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Service</TableHead><TableHead>Category</TableHead><TableHead>Standard price</TableHead><TableHead>Member price</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Service</TableHead><TableHead>Category</TableHead><TableHead>Offer Price</TableHead><TableHead>Member price</TableHead></TableRow></TableHeader>
             <TableBody>
               {services.map((service) => <TableRow key={service.id}>
                 <TableCell className="min-w-48 font-medium">{service.name}<p className="mt-1 max-w-md text-xs font-normal text-muted-foreground">{service.description}</p></TableCell>
-                <TableCell>{service.category}</TableCell><TableCell>{inr(service.original_price)}</TableCell><TableCell className="font-semibold text-secondary">{inr(service.member_price)}</TableCell>
+                <TableCell>{service.category}</TableCell><TableCell>{offerPrice(service.original_price)}</TableCell><TableCell className="font-semibold text-secondary">{offerPrice(service.member_price)}</TableCell>
               </TableRow>)}
               {!services.length && <TableRow><TableCell colSpan={4}>No matching available services.</TableCell></TableRow>}
             </TableBody>

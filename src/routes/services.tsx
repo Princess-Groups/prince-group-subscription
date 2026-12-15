@@ -7,7 +7,7 @@ import { AdminManagedNote, PageHero, PublicPage } from "@/components/site/Public
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { useServices } from "@/hooks/usePlatform";
-import { inr } from "@/lib/format";
+import { offerPrice } from "@/lib/format";
 
 const title = "Member Services & Discounted Pricing | PRINCE";
 const description =
@@ -54,14 +54,12 @@ function ServiceGlassCard({ service }: { service: ServiceRow }) {
         </p>
       ) : null}
       <div className="relative mt-5 flex flex-wrap items-center gap-2">
-        {service.original_price ? (
-          <span className="text-sm font-semibold text-primary">
-            From {inr(service.original_price)}
-          </span>
-        ) : (
-          <span className="text-sm text-foreground/80">Pricing on request</span>
-        )}
-        <Badge variant="secondary">Member discount applies</Badge>
+        <span className="text-sm font-semibold text-primary">
+          Offer Price: {offerPrice(service.original_price)}
+        </span>
+        {Number(service.original_price) > 0 ? (
+          <Badge variant="secondary">Member discount applies</Badge>
+        ) : null}
       </div>
     </article>
   );
@@ -150,16 +148,12 @@ function ServicesPage() {
                           <p className="mt-2 text-sm text-foreground/80">{s.description}</p>
                         ) : null}
                         <div className="mt-5 flex flex-wrap items-center gap-2">
-                          {s.original_price ? (
-                            <span className="text-sm font-semibold text-primary">
-                              From {inr(s.original_price)}
-                            </span>
-                          ) : (
-                            <span className="text-sm text-foreground/80">
-                              Pricing on request
-                            </span>
-                          )}
-                          <Badge variant="secondary">Member discount applies</Badge>
+                          <span className="text-sm font-semibold text-primary">
+                            Offer Price: {offerPrice(s.original_price)}
+                          </span>
+                          {Number(s.original_price) > 0 ? (
+                            <Badge variant="secondary">Member discount applies</Badge>
+                          ) : null}
                         </div>
                       </div>
                     ))}
