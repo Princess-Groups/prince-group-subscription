@@ -1364,7 +1364,10 @@ export type Database = {
         Returns: boolean
       }
       is_phone_verified: { Args: { _user_id: string }; Returns: boolean }
+      lead_launch_status: { Args: Record<PropertyKey, never>; Returns: Json }
       lead_phone_key: { Args: { _phone: string }; Returns: string }
+      lead_unlock_at: { Args: Record<PropertyKey, never>; Returns: string }
+      lead_unlock_open: { Args: Record<PropertyKey, never>; Returns: boolean }
       monthly_lead_quota: { Args: { _code: string }; Returns: number }
       my_conversations: { Args: Record<PropertyKey, never>; Returns: Json }
       my_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }

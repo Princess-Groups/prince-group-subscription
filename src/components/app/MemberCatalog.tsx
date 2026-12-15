@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useLeadLaunch } from "@/hooks/useLeadLaunch";
 import { supabase } from "@/integrations/supabase/client";
 import { inr, shortDate } from "@/lib/format";
 
@@ -22,6 +23,7 @@ type Catalog = {
 
 export function MemberCatalog() {
   const [search, setSearch] = useState("");
+  const launch = useLeadLaunch();
   const catalog = useQuery({
     queryKey: ["member-catalog"],
     refetchInterval: 15_000,
@@ -106,7 +108,7 @@ export function MemberCatalog() {
                 <TableCell>{candidate.loan_type || "Loan enquiry"}</TableCell><TableCell>{candidate.location || "—"}</TableCell>
                 <TableCell><Badge variant="outline">{candidate.status}</Badge></TableCell><TableCell>{shortDate(candidate.allocated_at)}</TableCell>
               </TableRow>)}
-              {!catalog.data.candidates.length && <TableRow><TableCell colSpan={5}>No leads allocated yet. Claim your monthly leads above.</TableCell></TableRow>}
+              {!catalog.data.candidates.length && <TableRow><TableCell colSpan={5}>{launch.unlocked ? "No leads allocated yet. Claim your monthly leads above." : "Lead Unlocking goes live on January 1, 2027 at 12:00 AM (IST)."}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>

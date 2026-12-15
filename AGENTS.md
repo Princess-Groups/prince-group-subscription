@@ -25,3 +25,4 @@
 - Resolve username aliases only on the server and return a session only after password authentication; this avoids exposing account emails through public profile lookup.
 - Password recovery uses a public recovery page and same-site allowlisted reset links, never a generic signed-in session; this prevents ordinary login from being treated as password recovery.
 - Give authentication forms stable named username, email and password fields with standard autocomplete tokens; browser password managers own credential storage and prompting.
+- Gate member lead claim, reveal, download and lead-row reads on the database launch-time function; the countdown UI reads server time and is display-only, so client clocks and direct API calls cannot open access early.

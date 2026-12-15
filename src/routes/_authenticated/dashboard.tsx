@@ -4,14 +4,17 @@ import { CalendarClock, Gauge, Ticket, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app/AppShell";
+import { LeadLaunchCountdown } from "@/components/app/LeadLaunchCountdown";
 import { MemberCatalog } from "@/components/app/MemberCatalog";
 import { AdminManagedNote } from "@/components/site/PublicPage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLeadLaunch } from "@/hooks/useLeadLaunch";
 import { supabase } from "@/integrations/supabase/client";
 import { inr, shortDate } from "@/lib/format";
+import { LEAD_UNLOCK_LABEL } from "@/lib/lead-launch";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -39,13 +42,14 @@ type Snapshot = {
 
 const CLAIM_ERRORS: Record<string, string> = {
   no_active_subscription: "Your subscription isn't active yet — payment must be verified first.",
-  
+  lead_unlock_locked: `Lead Unlocking goes live on ${LEAD_UNLOCK_LABEL} (IST).`,
   lead_limit_reached: "You've used this month's lead credits.",
   no_leads: "No new leads are available for you right now.",
 };
 
 function DashboardPage() {
   const queryClient = useQueryClient();
+  const launch = useLeadLaunch();
   const { data, isLoading } = useQuery({
     queryKey: ["my-dashboard"],
     refetchInterval: 15_000,
@@ -87,6 +91,7 @@ function DashboardPage() {
 
   return (
     <AppShell title="Member Dashboard" subtitle="Your subscription, quota and lead activity">
+      <LeadLaunchCountdown />
       {isLoading ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
@@ -151,10 +156,10 @@ function DashboardPage() {
               <div className="mt-7 flex flex-wrap gap-3">
                 <Button
                   variant="hero"
-                  disabled={claim.isPending || remaining <= 0 || !credits.data?.active}
+                  disabled={!launch.unlocked || claim.isPending || remaining <= 0 || !credits.data?.active}
                   onClick={() => claim.mutate()}
                 >
-                  {remaining <= 0 ? "No lead credits remaining" : "Claim monthly leads"}
+                  {!launch.unlocked ? "Unlocks January 1, 2027" : remaining <= 0 ? "No lead credits remaining" : "Claim monthly leads"}
                 </Button>
                 <Button asChild variant="outline">
                   <Link to="/leads">View my leads</Link>

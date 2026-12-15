@@ -85,6 +85,8 @@ function unlockMessage(code: string) {
       return "Choose the ₹100 Premium plan to unlock this contact.";
     case "contact_not_published":
       return "This contact is pending verification by our team.";
+    case "lead_unlock_locked":
+      return "Lead Unlocking goes live on January 1, 2027 at 12:00 AM (IST).";
     case "not_allocated":
       return "Allocate this record to your account from the dashboard first.";
     default:
