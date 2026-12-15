@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
-import { offerPrice, shortDate } from "@/lib/format";
-import { applyOfferPrices } from "@/lib/service-offer-prices";
+import { shortDate } from "@/lib/format";
+import { applyOfferPrices, serviceOfferPrice } from "@/lib/service-offer-prices";
 
 type Catalog = {
   active: boolean;
@@ -74,7 +74,7 @@ export function MemberCatalog() {
             <TableBody>
               {services.map((service) => <TableRow key={service.id}>
                 <TableCell className="min-w-48 font-medium">{service.name}<p className="mt-1 max-w-md text-xs font-normal text-muted-foreground">{service.description}</p></TableCell>
-                <TableCell>{service.category}</TableCell><TableCell className="font-semibold text-secondary">{offerPrice(service.original_price)}</TableCell>
+                <TableCell>{service.category}</TableCell><TableCell className="font-semibold text-secondary">{serviceOfferPrice(service)}</TableCell>
               </TableRow>)}
               {!services.length && <TableRow><TableCell colSpan={3}>No matching available services.</TableCell></TableRow>}
             </TableBody>

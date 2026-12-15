@@ -6,7 +6,7 @@ import servicesHeroBg from "@/assets/page-themes/services-section-background.png
 import { AdminManagedNote, PageHero, PublicPage } from "@/components/site/PublicPage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useServices } from "@/hooks/usePlatform";
-import { offerPrice } from "@/lib/format";
+import { serviceOfferPrice } from "@/lib/service-offer-prices";
 
 const title = "Services & Offer Prices | PRINCE";
 const description =
@@ -54,7 +54,7 @@ function ServiceGlassCard({ service }: { service: ServiceRow }) {
       ) : null}
       <div className="relative mt-5 flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-primary">
-          Offer Price: {offerPrice(service.original_price)}
+          Offer Price: {serviceOfferPrice(service)}
         </span>
       </div>
     </article>
@@ -145,7 +145,7 @@ function ServicesPage() {
                         ) : null}
                         <div className="mt-5 flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-primary">
-                            Offer Price: {offerPrice(s.original_price)}
+                            Offer Price: {serviceOfferPrice(s)}
                           </span>
                         </div>
                       </div>

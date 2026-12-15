@@ -1,3 +1,5 @@
+import { offerPrice } from "./format";
+
 /** The owner's fixed Offer Price list (₹0 = FREE). Applied over whatever the connected database returns. */
 export const SERVICE_OFFER_PRICES: Record<string, number> = {
   "rectification deed": 4999,
@@ -26,7 +28,26 @@ export const SERVICE_OFFER_PRICES: Record<string, number> = {
   "education loan assistance": 0,
   "working capital support": 0,
   "msme loan assistance": 0,
+  "website development": 4000,
+  seo: 10000,
+  "social media marketing": 2000,
+  "graphic design": 200,
+  "graphic designing": 200,
+  "video editing": 300,
+  "reels creation": 300,
+  "google ads": 1000,
+  "meta ads": 2000,
+  "whatsapp marketing": 6000,
+  "billing software": 10000,
+  "accounting software": 5000,
+  "hr software": 5000,
+  "business management software": 5000,
+  "custom software": 10000,
+  "customized software": 10000,
 };
+
+/** Services whose Offer Price is a starting price. */
+const STARTS_FROM = new Set(["social media marketing", "custom software", "customized software"]);
 
 const key = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -48,4 +69,10 @@ export function applyOfferPrices<T extends { name: string; original_price: numbe
     );
   }
   return out;
+}
+
+/** Price text for a service: "₹4,999", "FREE", or "Starts from ₹2,000". */
+export function serviceOfferPrice(service: { name: string; original_price: number | string | null }): string {
+  const price = offerPrice(service.original_price);
+  return STARTS_FROM.has(key(service.name)) && price !== "FREE" ? `Starts from ${price}` : price;
 }
