@@ -183,6 +183,13 @@
       "when": 1797320736050,
       "tag": "0025_hide_lead_launch_details_until_paid",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797321877986,
+      "tag": "0026_service_offer_price_only",
+      "breakpoints": true
     }
   ]
 }

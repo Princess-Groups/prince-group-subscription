@@ -58,12 +58,11 @@ test("Starter members cannot unlock Premium-only opportunity contacts", { skip: 
   assert.equal(result["phone"], undefined);
 });
 
-test("Starter member service prices receive exactly their ten percent discount", { skip: !live }, async () => {
+test("member service prices equal the Offer Price with no extra discount", { skip: !live }, async () => {
   const catalog = await request("rpc/my_member_catalog", {}, true) as { discount_percentage: number; services: { original_price: number; member_price: number }[] };
-  assert.equal(catalog.discount_percentage, 10);
   assert.ok(catalog.services.length > 0);
   for (const service of catalog.services) {
-    assert.equal(Number(service.member_price), Math.round(Number(service.original_price) * 0.9 * 100) / 100);
+    assert.equal(Number(service.member_price), Number(service.original_price));
   }
 });
 

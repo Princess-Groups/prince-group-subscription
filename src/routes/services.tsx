@@ -5,13 +5,12 @@ import servicesHeroBg from "@/assets/page-themes/services-section-background.png
 
 import { AdminManagedNote, PageHero, PublicPage } from "@/components/site/PublicPage";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { useServices } from "@/hooks/usePlatform";
 import { offerPrice } from "@/lib/format";
 
-const title = "Member Services & Discounted Pricing | PRINCE";
+const title = "Services & Offer Prices | PRINCE";
 const description =
-  "Documentation, registration, digital marketing and software services with member pricing from 10% to 50% off, based on your active plan.";
+  "Documentation, registration, loan assistance, digital marketing and software services from Prince Group, each with a clear Offer Price.";
 
 export const Route = createFileRoute("/services")({
   head: () => ({
@@ -57,9 +56,6 @@ function ServiceGlassCard({ service }: { service: ServiceRow }) {
         <span className="text-sm font-semibold text-primary">
           Offer Price: {offerPrice(service.original_price)}
         </span>
-        {Number(service.original_price) > 0 ? (
-          <Badge variant="secondary">Member discount applies</Badge>
-        ) : null}
       </div>
     </article>
   );
@@ -80,8 +76,8 @@ function ServicesPage() {
         bgImage={servicesHeroBg.url}
         eyebrow="Services"
         eyebrowClassName="text-olive-dark text-xs tracking-[0.22em] font-extrabold"
-        title={<span className="text-primary">Every service, one member discount</span>}
-        subtitle="Your plan discount is applied automatically to eligible services. Starter members save 10%, Business 25% and Premium a flat 50%."
+        title={<span className="text-primary">Every service, one clear Offer Price</span>}
+        subtitle="Each service shows its exact Offer Price. Loan assistance services are FREE."
         subtitleClassName="text-olive font-bold text-shadow-readable"
       />
 
@@ -151,9 +147,6 @@ function ServicesPage() {
                           <span className="text-sm font-semibold text-primary">
                             Offer Price: {offerPrice(s.original_price)}
                           </span>
-                          {Number(s.original_price) > 0 ? (
-                            <Badge variant="secondary">Member discount applies</Badge>
-                          ) : null}
                         </div>
                       </div>
                     ))}
@@ -164,8 +157,7 @@ function ServicesPage() {
         )}
 
         <AdminManagedNote>
-          Service catalogue, categories and base prices are maintained by administrators. Final
-          member price is calculated from your active plan discount at the time of billing.
+          Service catalogue, categories and Offer Prices are maintained by administrators.
         </AdminManagedNote>
       </div>
     </PublicPage>

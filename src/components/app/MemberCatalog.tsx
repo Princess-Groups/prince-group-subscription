@@ -60,7 +60,7 @@ export function MemberCatalog() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-primary">Member Services</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{catalog.data.services.length} available · {catalog.data.discount_percentage}% member discount</p>
+            <p className="mt-1 text-sm text-muted-foreground">{catalog.data.services.length} available</p>
           </div>
           <Button variant="outline" size="icon" aria-label="Refresh member services and candidate data" disabled={catalog.isFetching} onClick={() => void catalog.refetch()}>
             <RefreshCw className={catalog.isFetching ? "size-4 animate-spin" : "size-4"} />
@@ -69,13 +69,13 @@ export function MemberCatalog() {
         <Input className="mt-5 max-w-md" aria-label="Search member services" placeholder="Search services or categories" value={search} onChange={(event) => setSearch(event.target.value)} />
         <div className="mt-5 overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Service</TableHead><TableHead>Category</TableHead><TableHead>Offer Price</TableHead><TableHead>Member price</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Service</TableHead><TableHead>Category</TableHead><TableHead>Offer Price</TableHead></TableRow></TableHeader>
             <TableBody>
               {services.map((service) => <TableRow key={service.id}>
                 <TableCell className="min-w-48 font-medium">{service.name}<p className="mt-1 max-w-md text-xs font-normal text-muted-foreground">{service.description}</p></TableCell>
-                <TableCell>{service.category}</TableCell><TableCell>{offerPrice(service.original_price)}</TableCell><TableCell className="font-semibold text-secondary">{offerPrice(service.member_price)}</TableCell>
+                <TableCell>{service.category}</TableCell><TableCell className="font-semibold text-secondary">{offerPrice(service.original_price)}</TableCell>
               </TableRow>)}
-              {!services.length && <TableRow><TableCell colSpan={4}>No matching available services.</TableCell></TableRow>}
+              {!services.length && <TableRow><TableCell colSpan={3}>No matching available services.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
