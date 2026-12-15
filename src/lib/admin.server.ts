@@ -1,0 +1,63 @@
+import { createClient } from "@supabase/supabase-js";
+
+import { supabaseAdmin as admin } from "@/integrations/supabase/client.server";
+
+import { ADMIN_USER_ID } from "@/lib/admin-account";
+import { loginEmail, normalizeUsername } from "@/lib/member-registration";
+import publicConnection from "@/lib/public-connection.json";
+
+function env(name: string) {
+  const v = process.env[name];
+  return typeof v === "string" && v.trim() ? v.trim() : undefined;
+}
+
+/** A sign-in-only client: used to check a password, never to read data. */
+export function passwordCheckClient() {
+  const url = env("SUPABASE_URL") || env("VITE_SUPABASE_URL") || publicConnection.VITE_SUPABASE_URL;
+  const key =
+    env("SUPABASE_PUBLISHABLE_KEY") || env("VITE_SUPABASE_PUBLISHABLE_KEY") || publicConnection.VITE_SUPABASE_PUBLISHABLE_KEY;
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers);
+        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+        headers.set("apikey", key);
+        return fetch(input, { ...init, headers });
+      },
+    },
+  });
+}
+
+/**
+ * Creates the administrator account once, from the ADMIN_PASSWORD secret.
+ * Does nothing when the account already exists or the secret is not set.
+ */
+export async function ensureAdminAccount(): Promise<"exists" | "created" | "not_configured" | "failed"> {
+  const username = normalizeUsername(ADMIN_USER_ID);
+  const { data: holder } = await admin.from("profiles").select("id").eq("username", username).maybeSingle();
+  if (holder) return "exists";
+  const password = env("ADMIN_PASSWORD");
+  if (!password) return "not_configured";
+  const email = loginEmail(username);
+  const { data: created, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { name: "Administrator", full_name: "Administrator" },
+  });
+  const userId = created.user?.id;
+  if (error || !userId) {
+    console.error("[ensureAdminAccount] create failed", error?.message);
+    return "failed";
+  }
+  const profile = await admin.from("profiles").upsert({ id: userId, name: "Administrator", email, username }, { onConflict: "id" });
+  await admin.from("user_roles").delete().eq("user_id", userId);
+  const role = await admin.from("user_roles").insert({ user_id: userId, role: "super_admin" });
+  if (profile.error || role.error) {
+    console.error("[ensureAdminAccount] setup failed", profile.error?.message ?? role.error?.message);
+    await admin.auth.admin.deleteUser(userId);
+    return "failed";
+  }
+  return "created";
+}

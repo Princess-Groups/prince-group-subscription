@@ -10,13 +10,14 @@ import {
   Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { DemoBadge } from "@/components/site/PublicPage";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useRoles, useSession } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { recordActivity } from "@/lib/activity";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -41,6 +42,14 @@ export function AppShell({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    recordActivity();
+    const timer = window.setInterval(() => recordActivity(), 4 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [userId]);
 
   async function signOut() {
     await queryClient.cancelQueries();

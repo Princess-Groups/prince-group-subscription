@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { recordActivity } from "@/lib/activity";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { BadgeCheck, Building2, CreditCard, ShieldCheck, UserCheck } from "lucide-react";
@@ -169,6 +170,7 @@ function PaymentPage() {
         }
         const signedIn = await supabase.auth.signInWithPassword({ email: authEmail, password: details.data.password });
         if (!signedIn.data.session) throw new Error("Registration done, but sign-in failed. Please sign in.");
+        recordActivity(true);
       }
 
       await saveDetailsFn({

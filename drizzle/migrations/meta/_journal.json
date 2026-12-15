@@ -190,6 +190,13 @@
       "when": 1797321877986,
       "tag": "0026_service_offer_price_only",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797340110983,
+      "tag": "0027_admin_dashboard_activity_limits",
+      "breakpoints": true
     }
   ]
 }

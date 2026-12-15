@@ -337,6 +337,7 @@ export type Database = {
       }
       lead_credit_periods: {
         Row: {
+          bonus: number
           id: string
           period_end: string
           period_start: string
@@ -347,6 +348,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bonus?: number
           id?: string
           period_end: string
           period_start: string
@@ -356,6 +358,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          bonus?: number
           id?: string
           period_end?: string
           period_start?: string
@@ -473,6 +476,28 @@ export type Database = {
           requirement?: string | null
           source?: string | null
           status?: Database["public"]["Enums"]["lead_status"]
+        }
+        Relationships: []
+      }
+      login_events: {
+        Row: {
+          created_at: string
+          id: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_agent?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -1111,6 +1136,7 @@ export type Database = {
           email: string
           employee_code: string | null
           id: string
+          last_active_at: string | null
           location: string | null
           name: string
           phone: string | null
@@ -1124,6 +1150,7 @@ export type Database = {
           email?: string
           employee_code?: string | null
           id: string
+          last_active_at?: string | null
           location?: string | null
           name?: string
           phone?: string | null
@@ -1136,6 +1163,7 @@ export type Database = {
           email?: string
           employee_code?: string | null
           id?: string
+          last_active_at?: string | null
           location?: string | null
           name?: string
           phone?: string | null
@@ -1286,6 +1314,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_add_lead_credits: {
+        Args: { _extra: number; _user_id: string }
+        Returns: Json
+      }
       admin_assign_lead: {
         Args: { _lead_id: string; _user_id: string }
         Returns: Json
@@ -1295,6 +1327,7 @@ export type Database = {
         Returns: Json
       }
       admin_loan_inventory: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_login_history: { Args: { _limit?: number }; Returns: Json }
       admin_set_account_status: {
         Args: {
           _status: Database["public"]["Enums"]["account_status"]
@@ -1317,6 +1350,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_set_user_plan: {
+        Args: { _plan_code: string; _user_id: string }
+        Returns: Json
+      }
       admin_set_user_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1325,6 +1362,7 @@ export type Database = {
         Returns: Json
       }
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_user_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       cancel_my_subscription: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -1387,6 +1425,10 @@ export type Database = {
       quote_for_plan: {
         Args: { _first_payment?: boolean; _plan_code: string }
         Returns: Json
+      }
+      record_activity: {
+        Args: { _login?: boolean; _user_agent?: string }
+        Returns: undefined
       }
       reserve_advance_period: { Args: { _period: string }; Returns: Json }
       reveal_business_contact: { Args: { _business_id: string }; Returns: Json }

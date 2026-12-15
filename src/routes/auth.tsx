@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSession } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { recordActivity } from "@/lib/activity";
 import { registerUser, requestPasswordReset, signInWithIdentifier } from "@/lib/auth.functions";
 import { loginEmail } from "@/lib/member-registration";
 import { AUTH_RETURN_KEY, authDestination } from "@/lib/subscription-flow";
@@ -103,6 +104,7 @@ function AuthPage() {
         const { error } = await supabase.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken });
         if (error) throw error;
       }
+      recordActivity(true);
       toast.success("Signed in successfully.");
       goToDestination();
     } catch {
@@ -160,6 +162,7 @@ function AuthPage() {
         return;
       }
 
+      recordActivity(true);
       toast.success("Account created. Welcome to PRINCE.");
       goToDestination();
     } catch {

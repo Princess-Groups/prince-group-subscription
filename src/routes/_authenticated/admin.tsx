@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
+import { AdminLoginHistory, AdminUsersPanel } from "@/components/app/AdminUsersPanel";
 import { AppShell } from "@/components/app/AppShell";
 import { LoanImportPanel } from "@/components/app/LoanImportPanel";
 import { AdminManagedNote } from "@/components/site/PublicPage";
@@ -109,23 +110,6 @@ function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const bootstrap = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.rpc("claim_super_admin");
-      if (error) throw error;
-      return data as Record<string, unknown>;
-    },
-    onSuccess: (res) => {
-      if (res?.["error"]) {
-        toast.error("An administrator already exists.");
-        return;
-      }
-      toast.success("You are now the platform administrator.");
-      queryClient.invalidateQueries();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
   if (rolesLoading) {
     return (
       <AppShell title="Admin Control Centre">
@@ -140,11 +124,10 @@ function AdminPage() {
         <div className="rounded-3xl border border-primary/10 bg-card p-10 text-center shadow-soft">
           <h2 className="text-xl font-bold text-primary">Administrator access required</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-foreground/80">
-            Your account doesn't have administrator rights. If this platform has no administrator
-            yet, the first signed-in user can claim the role once.
+            This area is only for the authorised administrator.
           </p>
-          <Button variant="hero" className="mt-6" onClick={() => bootstrap.mutate()}>
-            Claim administrator role
+          <Button asChild variant="hero" className="mt-6">
+            <Link to="/admin-login">Go to Admin Login</Link>
           </Button>
         </div>
       </AppShell>
@@ -154,7 +137,7 @@ function AdminPage() {
   const s = stats.data ?? {};
 
   return (
-    <AppShell title="Admin Control Centre" subtitle="Analytics, approvals and audit trail">
+    <AppShell title="Admin Dashboard" subtitle="Users, activity, plans, limits and audit trail">
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: "Total members", value: String(s["users"] ?? 0) },
@@ -171,12 +154,17 @@ function AdminPage() {
         ))}
       </div>
 
-      <Tabs defaultValue="subs" className="mt-8">
-        <TabsList>
+      <Tabs defaultValue="users" className="mt-8">
+        <TabsList className="h-auto flex-wrap justify-start">
+          <TabsTrigger value="users">Users &amp; plans</TabsTrigger>
+          <TabsTrigger value="logins">Login history</TabsTrigger>
           <TabsTrigger value="subs">Subscriptions</TabsTrigger>
           <TabsTrigger value="logs">Audit log</TabsTrigger>
           <TabsTrigger value="loan-leads">Loan leads</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="users"><AdminUsersPanel /></TabsContent>
+        <TabsContent value="logins"><AdminLoginHistory /></TabsContent>
 
         <TabsContent value="subs">
           <div className="mt-4 overflow-x-auto rounded-3xl border border-primary/10 bg-card p-2 shadow-soft sm:p-4">

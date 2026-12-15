@@ -76,3 +76,17 @@ export function offerPrice(value: number | string | null | undefined) {
   const n = Number(value ?? 0);
   return n > 0 ? inr(n) : "FREE";
 }
+
+/** Date and time in Indian Standard Time, e.g. "15 Dec 2026, 06:35 pm". */
+export function dateTimeIST(value: string | null | undefined) {
+  if (!value) return "—";
+  return new Date(value).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
