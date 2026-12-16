@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,13 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { recordActivity } from "@/lib/activity";
 import { adminSignIn } from "@/lib/admin.functions";
+import { adminLoginRedirect } from "@/lib/admin-host";
+
+/** Where this copy of the site must send the administrator, when its own browser connection cannot hold the session. */
+function workingAdminLogin() {
+  const browserBackend = (supabase as unknown as { supabaseUrl?: string }).supabaseUrl;
+  return adminLoginRedirect(browserBackend, window.location.origin);
+}
 
 const title = "Admin Login | Prince Group";
 const description = "Secure sign-in for the authorised Prince Group administrator.";
@@ -36,6 +43,11 @@ function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    const target = workingAdminLogin();
+    if (target) window.location.replace(target);
+  }, []);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (userId.trim().length < 3 || !password) {
@@ -58,6 +70,11 @@ function AdminLoginPage() {
       setPassword("");
       navigate({ to: "/admin", replace: true });
     } catch {
+      const target = workingAdminLogin();
+      if (target) {
+        window.location.replace(target);
+        return;
+      }
       toast.error("Admin sign-in failed. Please try again.");
     } finally {
       setBusy(false);

@@ -36,3 +36,4 @@
 - Admin user listings use database search and paging, and login activity deduplicates by verified Auth session ID to avoid fake repeats on refresh.
 - The checked-in public connection fallback must name the same backend the server functions use; a browser client on another project rejects server-issued sessions and breaks every sign-in on the published site.
 - Admin sign-in falls back to a public password check plus the signed-in is_admin database check when the host lacks the project's private keys; a second deployment must not report the admin password as unset.
+- The Admin Login page sends a copy of the site whose browser connection differs from the checked-in backend to the canonical Admin Login; such a copy accepts the password and then refuses the session.
