@@ -34,3 +34,4 @@
 - Daily lead-claim access is enforced by database server time in Asia/Kolkata; the admin switch never bypasses launch locks, subscription validity or quotas.
 - Admin-added credits augment the current paid period and survive plan upgrades; preserve used counts and immutable executive history.
 - Admin user listings use database search and paging, and login activity deduplicates by verified Auth session ID to avoid fake repeats on refresh.
+- The checked-in public connection fallback must name the same backend the server functions use; a browser client on another project rejects server-issued sessions and breaks every sign-in on the published site.
