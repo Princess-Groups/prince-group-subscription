@@ -46,11 +46,7 @@ function AdminLoginPage() {
     try {
       const result = await signInFn({ data: { userId: userId.trim(), password } });
       if (!result.ok) {
-        toast.error(
-          result.error === "not_configured"
-            ? "The admin password has not been set yet."
-            : "Incorrect User ID or password.",
-        );
+        toast.error("Incorrect User ID or password.");
         return;
       }
       const { error } = await supabase.auth.setSession({

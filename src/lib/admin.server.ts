@@ -12,10 +12,12 @@ function env(name: string) {
 }
 
 /** A sign-in-only client: used to check a password, never to read data. */
-export function passwordCheckClient() {
-  const url = env("SUPABASE_URL") || env("VITE_SUPABASE_URL") || publicConnection.VITE_SUPABASE_URL;
-  const key =
-    env("SUPABASE_PUBLISHABLE_KEY") || env("VITE_SUPABASE_PUBLISHABLE_KEY") || publicConnection.VITE_SUPABASE_PUBLISHABLE_KEY;
+export function passwordCheckClient(connection: "host" | "checked-in" = "host") {
+  const hostUrl = connection === "host" ? env("SUPABASE_URL") || env("VITE_SUPABASE_URL") : undefined;
+  const hostKey = connection === "host" ? env("SUPABASE_PUBLISHABLE_KEY") || env("VITE_SUPABASE_PUBLISHABLE_KEY") : undefined;
+  // Never pair one project's address with another project's key.
+  const url = hostUrl && hostKey ? hostUrl : publicConnection.VITE_SUPABASE_URL;
+  const key = hostUrl && hostKey ? hostKey : publicConnection.VITE_SUPABASE_PUBLISHABLE_KEY;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
@@ -62,4 +64,25 @@ export async function ensureAdminAccount(): Promise<"exists" | "created" | "not_
     return "failed";
   }
   return "created";
+}
+
+/**
+ * Admin sign-in for a host that has no private keys for the project (for example a
+ * second deployment): checks the password with the public sign-in endpoint, then asks
+ * the database, as that signed-in user, whether the account is an administrator.
+ */
+export async function adminSignInWithoutPrivateKeys(password: string) {
+  const email = loginEmail(normalizeUsername(ADMIN_USER_ID));
+  for (const connection of ["host", "checked-in"] as const) {
+    const client = passwordCheckClient(connection);
+    const { data: signed } = await client.auth.signInWithPassword({ email, password });
+    if (!signed.session || !signed.user) continue;
+    const { data: isAdmin } = await client.rpc("is_admin", { _user_id: signed.user.id });
+    if (isAdmin !== true) {
+      await client.auth.signOut();
+      return null;
+    }
+    return { accessToken: signed.session.access_token, refreshToken: signed.session.refresh_token };
+  }
+  return null;
 }

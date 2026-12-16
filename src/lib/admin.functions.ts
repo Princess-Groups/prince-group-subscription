@@ -18,16 +18,25 @@ export const adminSignIn = createServerFn({ method: "POST" })
     if (normalizeUsername(data.userId) !== normalizeUsername(ADMIN_USER_ID)) return denied;
     const { setResponseHeader } = await import("@tanstack/react-start/server");
     setResponseHeader("Cache-Control", "no-store");
+    const { adminSignInWithoutPrivateKeys } = await import("@/lib/admin.server");
+    // Used when this host cannot reach the administrator record with private keys.
+    const fallback = async () => {
+      try {
+        const session = await adminSignInWithoutPrivateKeys(data.password);
+        return session ? { ok: true as const, ...session } : denied;
+      } catch (err) {
+        console.error("[adminSignIn] fallback", err instanceof Error ? err.message : err);
+        return denied;
+      }
+    };
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { ensureAdminAccount, passwordCheckClient } = await import("@/lib/admin.server");
       const username = normalizeUsername(data.userId);
-      if (username === normalizeUsername(ADMIN_USER_ID)) {
-        const state = await ensureAdminAccount();
-        if (state === "not_configured") return { ok: false as const, error: "not_configured" as const };
-      }
+      const state = await ensureAdminAccount();
+      if (state === "not_configured") return fallback();
       const { data: profile } = await supabaseAdmin.from("profiles").select("id").eq("username", username).maybeSingle();
-      if (!profile) return denied;
+      if (!profile) return fallback();
       const { data: roles } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", profile.id);
       if (!(roles ?? []).some((r) => ADMIN_ROLES.includes(r.role))) return denied;
       const { data: found } = await supabaseAdmin.auth.admin.getUserById(profile.id);
@@ -42,7 +51,7 @@ export const adminSignIn = createServerFn({ method: "POST" })
       };
     } catch (err) {
       console.error("[adminSignIn]", err instanceof Error ? err.message : err);
-      return denied;
+      return fallback();
     }
   });
 
