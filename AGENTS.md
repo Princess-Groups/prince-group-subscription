@@ -28,3 +28,9 @@
 - Gate member lead claim, reveal, download and lead-row reads on the database launch-time function; the countdown UI reads server time and is display-only, so client clocks and direct API calls cannot open access early.
 - Serve the lead launch instant only from the database status function to active subscribers and admins, and render the countdown only inside the unlock-attempt lock dialog; never bundle the launch time or show it on other surfaces.
 - Apply the checked-in service Offer Price list over service rows wherever they are loaded (public list and member catalog), deduplicating by name; deployments read different databases, so displayed prices must not depend on which one is connected.
+
+- Admin recovery generates masked single-use Auth recovery links, never passwords; check the caller role before privileged work and clear recovery values on dialog close.
+- Create the reserved administrator through the server's ADMIN_PASSWORD secret and protected user_roles, never client credentials or public role claiming.
+- Daily lead-claim access is enforced by database server time in Asia/Kolkata; the admin switch never bypasses launch locks, subscription validity or quotas.
+- Admin-added credits augment the current paid period and survive plan upgrades; preserve used counts and immutable executive history.
+- Admin user listings use database search and paging, and login activity deduplicates by verified Auth session ID to avoid fake repeats on refresh.

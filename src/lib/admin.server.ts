@@ -36,7 +36,10 @@ export function passwordCheckClient() {
 export async function ensureAdminAccount(): Promise<"exists" | "created" | "not_configured" | "failed"> {
   const username = normalizeUsername(ADMIN_USER_ID);
   const { data: holder } = await admin.from("profiles").select("id").eq("username", username).maybeSingle();
-  if (holder) return "exists";
+  if (holder) {
+    const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", holder.id);
+    return (roles ?? []).some((r) => r.role === "super_admin" || r.role === "admin") ? "exists" : "failed";
+  }
   const password = env("ADMIN_PASSWORD");
   if (!password) return "not_configured";
   const email = loginEmail(username);
@@ -51,9 +54,8 @@ export async function ensureAdminAccount(): Promise<"exists" | "created" | "not_
     console.error("[ensureAdminAccount] create failed", error?.message);
     return "failed";
   }
-  const profile = await admin.from("profiles").upsert({ id: userId, name: "Administrator", email, username }, { onConflict: "id" });
-  await admin.from("user_roles").delete().eq("user_id", userId);
   const role = await admin.from("user_roles").insert({ user_id: userId, role: "super_admin" });
+  const profile = await admin.from("profiles").upsert({ id: userId, name: "Administrator", email, username }, { onConflict: "id" });
   if (profile.error || role.error) {
     console.error("[ensureAdminAccount] setup failed", profile.error?.message ?? role.error?.message);
     await admin.auth.admin.deleteUser(userId);

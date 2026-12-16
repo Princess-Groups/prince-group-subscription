@@ -47,7 +47,7 @@ export function AppShell({
   useEffect(() => {
     if (!userId) return;
     recordActivity();
-    const timer = window.setInterval(() => recordActivity(), 4 * 60 * 1000);
+    const timer = window.setInterval(() => { if (!document.hidden) recordActivity(); }, 4 * 60 * 1000);
     return () => window.clearInterval(timer);
   }, [userId]);
 
@@ -55,7 +55,7 @@ export function AppShell({
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
+    navigate({ to: pathname === "/admin" ? "/admin-login" : "/auth", replace: true });
   }
 
   const nav = (

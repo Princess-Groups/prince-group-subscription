@@ -483,6 +483,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          session_id: string | null
           user_agent: string | null
           user_id: string
         }
@@ -490,12 +491,14 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          session_id?: string | null
           user_agent?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
+          session_id?: string | null
           user_agent?: string | null
           user_id?: string
         }
@@ -1322,6 +1325,10 @@ export type Database = {
         Args: { _lead_id: string; _user_id: string }
         Returns: Json
       }
+      admin_daily_claim_setting: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       admin_executive_lead_totals: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -1335,6 +1342,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_set_daily_claim: { Args: { _enabled: boolean }; Returns: Json }
       admin_set_member_status: {
         Args: {
           _blocked?: boolean
@@ -1363,6 +1371,10 @@ export type Database = {
       }
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_user_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_user_page: {
+        Args: { _offset?: number; _q?: string }
+        Returns: Json
+      }
       cancel_my_subscription: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -1376,6 +1388,10 @@ export type Database = {
       create_group_conversation: {
         Args: { _members: string[]; _title: string }
         Returns: Json
+      }
+      daily_lead_claim_open: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       download_my_loan_leads: { Args: { _ids: string[] }; Returns: Json }
       get_member_profile: { Args: { _user_id: string }; Returns: Json }

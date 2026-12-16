@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
+import { AdminDailyAccess } from "@/components/app/AdminDailyAccess";
 import { AdminLoginHistory, AdminUsersPanel } from "@/components/app/AdminUsersPanel";
 import { AppShell } from "@/components/app/AppShell";
 import { LoanImportPanel } from "@/components/app/LoanImportPanel";
@@ -140,9 +141,9 @@ function AdminPage() {
     <AppShell title="Admin Dashboard" subtitle="Users, activity, plans, limits and audit trail">
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: "Total members", value: String(s["users"] ?? 0) },
-          { label: "Active subscriptions", value: String(s["active_subscriptions"] ?? 0) },
-          { label: "Leads in system", value: String(s["leads"] ?? 0) },
+          { label: "Total members", value: String(s["total_users"] ?? 0) },
+          { label: "Active subscriptions", value: String(s["active_subscribers"] ?? 0) },
+          { label: "Leads in system", value: String(s["total_leads"] ?? 0) },
           { label: "Verified revenue", value: inr(Number(s["revenue"] ?? 0)) },
         ].map((c) => (
           <div key={c.label} className="rounded-3xl border border-primary/10 bg-card p-6 shadow-soft">
@@ -154,6 +155,7 @@ function AdminPage() {
         ))}
       </div>
 
+      <AdminDailyAccess />
       <Tabs defaultValue="users" className="mt-8">
         <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="users">Users &amp; plans</TabsTrigger>

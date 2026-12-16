@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { ADMIN_USER_ID, generateTempPassword } from "@/lib/admin-account";
+import { ADMIN_USER_ID } from "@/lib/admin-account";
+import { passwordResetDestination } from "@/lib/password-recovery";
 import { isSyntheticEmail, normalizeUsername } from "@/lib/member-registration";
 
 const ADMIN_ROLES = ["admin", "super_admin"];
@@ -14,6 +15,9 @@ export const adminSignIn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const denied = { ok: false as const, error: "denied" as const };
+    if (normalizeUsername(data.userId) !== normalizeUsername(ADMIN_USER_ID)) return denied;
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "no-store");
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { ensureAdminAccount, passwordCheckClient } = await import("@/lib/admin.server");
@@ -43,8 +47,8 @@ export const adminSignIn = createServerFn({ method: "POST" })
   });
 
 /**
- * Account recovery: replaces a member's forgotten password with a random temporary one.
- * The temporary password is returned once to the administrator and is never stored or logged.
+ * Account recovery: generates a single-use link to the existing recovery page.
+ * No existing or temporary password is ever returned, stored or logged.
  */
 export const adminResetPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -64,18 +68,22 @@ export const adminResetPassword = createServerFn({ method: "POST" })
     const email = found.user?.email;
     if (!email) return { ok: false as const, error: "not_found" as const };
 
-    const tempPassword = generateTempPassword();
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: tempPassword });
-    if (error) {
-      console.error("[adminResetPassword]", error.message);
+    const { getRequestHeader, setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "no-store");
+    const redirectTo = passwordResetDestination(getRequestHeader("origin") || "");
+    const { data: recovery, error } = await supabaseAdmin.auth.admin.generateLink({
+      type: "recovery", email, options: { redirectTo },
+    });
+    if (error || !recovery.properties?.action_link) {
       return { ok: false as const, error: "failed" as const };
     }
-    await supabaseAdmin.from("audit_logs").insert({
+    const { error: auditError } = await supabaseAdmin.from("audit_logs").insert({
       user_id: context.userId,
-      action: "user.password_reset",
+      action: "user.recovery_link_created",
       entity: "profiles",
       entity_id: data.userId,
     });
+    if (auditError) return { ok: false as const, error: "failed" as const };
     const loginId = profile?.username || (isSyntheticEmail(email) ? email.split("@")[0] ?? email : email);
-    return { ok: true as const, loginId, tempPassword };
+    return { ok: true as const, loginId, recoveryLink: recovery.properties.action_link };
   });

@@ -22,3 +22,8 @@
 - [x] Verify registration, repeat login, reset request error handling and desktop/mobile states without making a payment; 20 rule/regression tests pass.
 - [ ] Verify reset email inbox delivery and follow a real emailed recovery link; blocked by lack of access to a member inbox. Browser password-manager save prompts require the user's Chrome profile.
 - [x] New Year launch: leads locked in the database until 1 Jan 2027 00:00 IST; countdown lock screen opens only when a paid member tries to unlock leads, and launch time is served only to paid members. Unpaid, paid (simulated), mobile and launch-moment checks passed; a real paid account was not used.
+
+- [x] Verify separate Admin Login, user activity, masked single-use recovery links, manual extra leads and plan upgrades; real admin/member browser checks and backend quota tests passed.
+- [x] Add and verify admin ON/OFF daily lead-claiming control: ON permits claims only from 11:00 AM IST; OFF removes only the daily time restriction, preserving the New Year lock.
+
+- [ ] Verify the new admin area on the published site; it currently has a different browser database connection from preview, and this request did not authorize changing the existing global connection.

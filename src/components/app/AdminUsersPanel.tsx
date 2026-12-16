@@ -62,27 +62,25 @@ function device(agent: string | null) {
   return `${browser} on ${os}`;
 }
 
-export function useAdminUsers() {
+export function useAdminUsers(offset: number, search: string) {
   return useQuery({
-    queryKey: ["admin-users"],
+    queryKey: ["admin-users", offset, search],
     refetchInterval: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("admin_user_overview");
+      const { data, error } = await supabase.rpc("admin_user_page", { _offset: offset, _q: search.trim() });
       if (error) throw error;
-      return (data ?? []) as unknown as AdminUser[];
+      return data as unknown as { users: AdminUser[]; total: number };
     },
   });
 }
 
 export function AdminUsersPanel() {
-  const users = useAdminUsers();
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const rows = (users.data ?? []).filter((u) => {
-    const q = search.trim().toLowerCase();
-    return !q || [u.name, u.username, u.email, u.phone].some((v) => (v ?? "").toLowerCase().includes(q));
-  });
-  const current = (users.data ?? []).find((u) => u.id === selected) ?? null;
+  const [offset, setOffset] = useState(0);
+  const users = useAdminUsers(offset, search);
+  const rows = users.data?.users ?? [];
+  const current = rows.find((u) => u.id === selected) ?? null;
 
   return (
     <>
@@ -92,9 +90,9 @@ export function AdminUsersPanel() {
           placeholder="Search by name, User ID, email or phone"
           className="max-w-sm"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setOffset(0); }}
         />
-        <p className="text-sm text-foreground/80">{rows.length} registered users</p>
+        <p className="text-sm text-foreground/80">{users.data?.total ?? 0} registered users</p>
       </div>
       <div className={card}>
         <Table>
@@ -156,6 +154,11 @@ export function AdminUsersPanel() {
         </Table>
         {users.isError ? <p role="alert" className="p-4 text-sm text-destructive">Could not load users.</p> : null}
       </div>
+      <div className="mt-3 flex items-center gap-3">
+        <Button variant="outline" disabled={offset === 0 || users.isFetching} onClick={() => setOffset(Math.max(0, offset - 50))}>Previous</Button>
+        <span className="text-sm">Page {Math.floor(offset / 50) + 1}</span>
+        <Button variant="outline" disabled={offset + 50 >= (users.data?.total ?? 0) || users.isFetching} onClick={() => setOffset(offset + 50)}>Next</Button>
+      </div>
       <ManageUserDialog user={current} onClose={() => setSelected(null)} />
     </>
   );
@@ -166,7 +169,7 @@ function ManageUserDialog({ user, onClose }: { user: AdminUser | null; onClose: 
   const resetFn = useServerFn(adminResetPassword);
   const [extra, setExtra] = useState("");
   const [planCode, setPlanCode] = useState("");
-  const [recovery, setRecovery] = useState<{ loginId: string; tempPassword: string } | null>(null);
+  const [recovery, setRecovery] = useState<{ loginId: string; recoveryLink: string } | null>(null);
 
   const plans = useQuery({
     queryKey: ["admin-plan-options"],
@@ -178,6 +181,7 @@ function ManageUserDialog({ user, onClose }: { user: AdminUser | null; onClose: 
   });
 
   function close() {
+    reset.reset();
     setRecovery(null);
     setExtra("");
     setPlanCode("");
@@ -219,13 +223,14 @@ function ManageUserDialog({ user, onClose }: { user: AdminUser | null; onClose: 
   });
 
   const reset = useMutation({
+    gcTime: 0,
     mutationFn: async () => {
       const res = await resetFn({ data: { userId: user!.id } });
-      if (!res.ok) throw new Error(res.error === "protected" ? "Administrator passwords cannot be reset here." : "Could not reset the password.");
+      if (!res.ok) throw new Error(res.error === "protected" ? "Administrator accounts cannot be recovered here." : "Could not create the recovery link.");
       return res;
     },
     onSuccess: (res) => {
-      setRecovery({ loginId: res.loginId, tempPassword: res.tempPassword });
+      setRecovery({ loginId: res.loginId, recoveryLink: res.recoveryLink });
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -308,15 +313,13 @@ function ManageUserDialog({ user, onClose }: { user: AdminUser | null; onClose: 
                       User ID: <span className="font-mono font-semibold">{recovery.loginId}</span>
                     </p>
                     <p className="flex flex-wrap items-center gap-2">
-                      Temporary password:
-                      <span data-testid="temp-password" className="font-mono font-semibold">
-                        {recovery.tempPassword}
-                      </span>
+                      One-time recovery link:
+                      <Input aria-label="One-time recovery link" type="password" autoComplete="off" readOnly value={recovery.recoveryLink} />
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() =>
-                          navigator.clipboard.writeText(recovery.tempPassword).then(
+                          navigator.clipboard.writeText(recovery.recoveryLink).then(
                             () => toast.success("Copied."),
                             () => toast.error("Could not copy. Please select and copy it."),
                           )
@@ -326,16 +329,16 @@ function ManageUserDialog({ user, onClose }: { user: AdminUser | null; onClose: 
                       </Button>
                     </p>
                     <p className="text-xs text-foreground/80">
-                      Shown only once and not saved anywhere. Share it privately with the user; their old password no longer works.
+                      Share this link privately with the user. It expires, works only once, and lets them choose their own new password. No passwords are visible here.
                     </p>
                   </div>
                 ) : (
                   <>
                     <p className="text-sm text-foreground/80">
-                      Replaces the forgotten password with a new temporary one for you to share with the user.
+                      Creates a one-time recovery link for you to share privately. The user chooses a new password on the secure reset page.
                     </p>
                     <Button variant="outline" disabled={reset.isPending} onClick={() => reset.mutate()}>
-                      {reset.isPending ? "Creating…" : "Create temporary password"}
+                      {reset.isPending ? "Creating…" : "Create recovery link"}
                     </Button>
                   </>
                 )}

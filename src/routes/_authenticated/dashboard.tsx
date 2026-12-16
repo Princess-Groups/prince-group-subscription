@@ -41,6 +41,7 @@ type Snapshot = {
 };
 
 const CLAIM_ERRORS: Record<string, string> = {
+  daily_claim_locked: "Lead claiming opens at 11:00 AM IST each day. Please try again after 11:00 AM.",
   no_active_subscription: "Your subscription isn't active yet — payment must be verified first.",
   lead_limit_reached: "You've used this month's lead credits.",
   no_leads: "No new leads are available for you right now.",
